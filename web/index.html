@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tri-Circuit GT amp simulator</title>
+<meta name="claude:search" content="A playable, road-worn black guitar amp head simulator with a perforated metal grille with glowing valves behind it, silver knobs and a seven-way amp selector, and a tube-emulation preamp, running in the browser with Web Audio. Turn Level, Low, High and Drive, flip the Amp, Mod and Mic switches, and hear a demo riff or your own DI recording through modelled Marshall, Mesa, Randall, Vox, Orange, Peavey and Fender-style preamp circuits. Shows the live gain-stage chain, the tone-stack and cabinet frequency response, and an oscilloscope.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Archivo+Narrow:wght@500;700&family=Michroma&family=Mr+Dafoe&family=Metal+Mania&family=Orbitron:wght@800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#111315;--panel:#1a1d20;--line:#2c3136;--ink:#ece7dc;--mute:#9aa1a6;--teal:#1f5a52;--teal2:#14403a;--silk:#f1ead8;--glow:#ff9a3c;--led:#ff3b30;--accent:#ffb347}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+
+<style>
+.rig{padding-top:24px;padding-bottom:40px}
+.wrap.rig{max-width:1680px}
+.amp{--grainD:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.42' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.1 0 0 0 -.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+ --grainL:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 1.4 0 0 0 -.95'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+ --grime:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .03' numOctaves='4' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .08 0 0 0 0 .05 1.6 0 0 0 -.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+ --worn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='2' seed='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4 0 0 0 -1.15'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+ --tread:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff' stop-opacity='.85'/%3E%3Cstop offset='.5' stop-color='%23b9bec3' stop-opacity='.5'/%3E%3Cstop offset='1' stop-color='%23000000' stop-opacity='.55'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='3' y='7' width='13' height='4' rx='2' fill='url(%23g)' transform='rotate(45 9.5 9)'/%3E%3Crect x='21' y='25' width='13' height='4' rx='2' fill='url(%23g)' transform='rotate(-45 27.5 27)'/%3E%3C/svg%3E");
+ --brushH:repeating-linear-gradient(0deg,rgba(255,255,255,.07) 0 1px,rgba(0,0,0,.05) 1px 2px);
+ --stH:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='80'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.003 0.85' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 1.3 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23n%29'/%3E%3C/svg%3E");
+ --stHd:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='80'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.003 0.7' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.4 0 0 0 -.7'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23n%29'/%3E%3C/svg%3E");
+ --stV:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85 0.003' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 1.3 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23n%29'/%3E%3C/svg%3E");
+ --stVd:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7 0.003' numOctaves='3' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.4 0 0 0 -.7'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23n%29'/%3E%3C/svg%3E");
+ --oxide:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.02' numOctaves='3' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .18 0 0 0 0 .17 0 0 0 0 .15 1.8 0 0 0 -1.0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23n%29'/%3E%3C/svg%3E");
+ --silver:#d4d8db;--rw:clamp(12px,1.6vw,20px);position:relative;max-width:1640px;margin:0 auto}
+.amp::after{content:"";position:absolute;left:2%;right:2%;bottom:-6px;height:18px;border-radius:50%;opacity:.6;background:radial-gradient(closest-side,rgba(0,0,0,.8),transparent);z-index:-1}
+#vents{opacity:calc(var(--g,.35)*.75);transition:opacity .15s}
+@keyframes heat{0%,100%{opacity:.7}12%{opacity:.55}20%{opacity:.82}37%{opacity:.62}55%{opacity:.9}70%{opacity:.66}86%{opacity:.78}}
+@keyframes neon{0%,100%{opacity:.9}48%{opacity:.7}50%{opacity:.95}52%{opacity:.6}54%{opacity:.92}}
+.heat{animation:heat 3.4s ease-in-out infinite}.heat.h1{animation-delay:-.7s;animation-duration:2.9s}.heat.h2{animation-delay:-1.5s;animation-duration:3.8s}.heat.h3{animation-delay:-2.2s;animation-duration:3.1s}.heat.h4{animation-delay:-.3s;animation-duration:4.2s}
+.neon{animation:neon 6s linear infinite}
+@keyframes breathe{0%,100%{opacity:.78}50%{opacity:1}}
+@keyframes drift{0%{transform:translateX(-520px);opacity:.25}50%{opacity:.6}100%{transform:translateX(520px);opacity:.25}}
+.breathe{animation:breathe 5.5s ease-in-out infinite}
+.drift{animation:drift 9s ease-in-out infinite alternate}
+@keyframes smoke{0%{transform:translate(0,0) scale(.6);opacity:0}15%{opacity:.45}100%{transform:translate(-14px,-90px) scale(1.8);opacity:0}}
+.smoke{transform-box:fill-box;transform-origin:50% 100%;animation:smoke 4.5s linear infinite}
+.smoke.s2{animation-delay:1.5s}.smoke.s3{animation-delay:3s}
+@keyframes ember{50%{opacity:.55}}
+.ember{animation:ember 2.2s ease-in-out infinite}
+.head{position:relative;border-radius:4px;padding:calc(var(--rw) + clamp(14px,2vw,26px)) calc(var(--rw) + clamp(26px,3.4vw,44px));
+ background:
+  radial-gradient(ellipse 120px 40px at 10% 96%,rgba(150,150,150,.22),transparent 70%),
+  radial-gradient(ellipse 50px 110px at 97% 45%,rgba(150,150,150,.18),transparent 70%),
+  radial-gradient(ellipse 200px 20px at 60% 4%,rgba(150,150,150,.14),transparent 70%),
+  repeating-linear-gradient(45deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px),repeating-linear-gradient(-45deg,rgba(0,0,0,.25) 0 1px,transparent 1px 3px),var(--grainL),var(--grainD),linear-gradient(#141516,#141516);
+ box-shadow:0 10px 24px rgba(0,0,0,.55)}
+.baffle{position:relative;z-index:2;padding:clamp(8px,1.2vw,14px);border-radius:6px;background:#0b0b0c;box-shadow:inset 0 6px 12px rgba(0,0,0,.9),inset 0 -2px 4px rgba(0,0,0,.7),0 0 0 2px #2a2c2e,0 0 0 3px #a9adb1,0 0 0 4px #3b3e41,0 1px 0 4px rgba(255,255,255,.08)}
+.panel>i.screw{position:absolute;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#eceef0,#7d8287 70%);box-shadow:0 1px 2px #000;z-index:3}
+.panel>i.screw::after{content:"";position:absolute;left:1px;right:1px;top:4px;height:1.5px;background:#2a2a2a;transform:rotate(30deg)}
+.scr{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.rim{position:absolute;z-index:5;pointer-events:none;
+ --riv:radial-gradient(circle at 50% 50%,#050505 0 .9px,#3a3d40 1.3px,#55595d 1.9px,#2a2c2f 2.6px,#151618 3.4px,rgba(0,0,0,.5) 4.1px,transparent 4.8px);
+ --satin:linear-gradient(90deg,rgba(255,255,255,0) 8%,rgba(255,255,255,.05) 28%,rgba(255,255,255,0) 46%,rgba(255,255,255,.04) 72%,rgba(255,255,255,0) 90%)}
+.rim.t,.rim.b{left:0;right:0;height:var(--rw)}
+.rim.t{top:0;background:var(--riv) 30px 44%/50px 100% repeat-x,var(--oxide),var(--stH) 0 0/400px 100%,var(--satin),linear-gradient(#5a5e62 0,#34373a 7%,#25272a 40%,#2c2f32 48%,#0c0d0e 52%,#202225 56%,#2a2c2f 80%,#151617 100%);border-radius:3px 3px 0 0;box-shadow:0 1px 0 #050505,0 3px 3px rgba(0,0,0,.6)}
+.rim.b{bottom:0;background:var(--riv) 30px 56%/50px 100% repeat-x,var(--oxide),var(--stH) 0 0/400px 100%,var(--satin),linear-gradient(0deg,#141516 0,#2a2c2f 20%,#25272a 44%,#0c0d0e 48%,#2c2f32 52%,#25272a 70%,#3a3d41 94%,#4d5155 100%);border-radius:0 0 3px 3px;box-shadow:0 -1px 0 #050505}
+.rim.l,.rim.r{top:0;bottom:0;width:var(--rw)}
+.rim.l{left:0;background:var(--riv) 44% 30px/100% 50px repeat-y,var(--oxide),var(--stV) 0 0/100% 400px,linear-gradient(90deg,#4d5155 0,#2e3134 8%,#25272a 40%,#2c2f32 48%,#0c0d0e 52%,#202225 56%,#2a2c2f 80%,#141516 100%);box-shadow:1px 0 0 #050505,3px 0 3px rgba(0,0,0,.55)}
+.rim.r{right:0;background:var(--riv) 56% 30px/100% 50px repeat-y,var(--oxide),var(--stV) 0 0/100% 400px,linear-gradient(270deg,#3a3d41 0,#2a2c2f 8%,#25272a 40%,#2c2f32 48%,#0c0d0e 52%,#202225 56%,#2a2c2f 80%,#141516 100%);box-shadow:-1px 0 0 #050505,-3px 0 3px rgba(0,0,0,.5)}
+.corner{position:absolute;width:clamp(56px,6.6vw,84px);aspect-ratio:1;z-index:7;
+ background:var(--oxide),linear-gradient(135deg,rgba(255,255,255,.12),transparent 35%),linear-gradient(135deg,#3a3d40,#232528 45%,#1a1b1d 80%,#101112);
+ clip-path:polygon(0 0,100% 0,100% 30%,36% 30%,30% 36%,30% 100%,0 100%);border-radius:10px 2px 2px 2px;
+ box-shadow:inset -2px -2px 2px rgba(0,0,0,.6),inset 1px 1px 1px rgba(255,255,255,.14)}
+.corner::after{content:"";position:absolute;width:8px;height:8px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#55595d,#1d1e20 70%);box-shadow:0 1px 1px rgba(0,0,0,.8),inset 0 0 0 .5px rgba(0,0,0,.6)}
+.corner.tl{left:-3px;top:-3px}.corner.tl::after{left:76%;top:9%}
+.corner.tr{right:-3px;top:-3px;transform:scaleX(-1)}.corner.tr::after{left:76%;top:9%}
+.corner.bl{left:-3px;bottom:-3px;transform:scaleY(-1)}.corner.bl::after{left:76%;top:9%}
+.corner.br{right:-3px;bottom:-3px;transform:scale(-1,-1)}.corner.br::after{left:76%;top:9%}
+.ball{position:absolute;z-index:8;width:clamp(30px,3.6vw,46px);aspect-ratio:1;border-radius:50%;
+ background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.42) 0 4%,rgba(255,255,255,.12) 12%,transparent 26%),radial-gradient(circle at 62% 76%,rgba(255,255,255,.07),transparent 22%),
+  radial-gradient(circle at 42% 38%,#3d4044 0,#25272a 40%,#141516 72%,#08090a 100%);
+ box-shadow:0 2px 3px rgba(0,0,0,.8),inset 0 0 0 1px rgba(0,0,0,.5)}
+.ball.tl{left:-6px;top:-6px}.ball.tr{right:-6px;top:-6px}.ball.bl{left:-6px;bottom:-6px}.ball.br{right:-6px;bottom:-6px}
+.latch{position:absolute;z-index:6;top:50%;width:calc(var(--rw) * 2.4);height:clamp(66px,7.4vw,92px);transform:translateY(-50%);border-radius:6px;
+ background:
+  radial-gradient(circle at 50% 9%,#4a4e52 0 1.4px,#111 2.6px,transparent 3.2px),radial-gradient(circle at 50% 91%,#4a4e52 0 1.4px,#111 2.6px,transparent 3.2px),
+  radial-gradient(ellipse 34% 30% at 50% 50%,#3a3d40 0 55%,#1c1d1f 70%,#050505 76%,transparent 80%),
+  radial-gradient(ellipse 46% 38% at 50% 52%,#050505 0 80%,transparent 84%),
+  var(--oxide),linear-gradient(90deg,#1b1c1e,#3a3d41 35%,#2b2d30 60%,#131415);
+ box-shadow:inset 0 0 0 1px rgba(0,0,0,.7),inset 1px 1px 0 rgba(255,255,255,.12),1px 2px 3px rgba(0,0,0,.8)}
+.latch::after{content:"";position:absolute;left:50%;top:50%;width:52%;height:12%;transform:translate(-50%,-50%);border-radius:3px;background:linear-gradient(#55595d,#1b1c1e);box-shadow:0 1px 1px rgba(0,0,0,.8)}
+.latch.l{left:calc(var(--rw) * -0.2)}.latch.r{right:calc(var(--rw) * -0.2)}
+.topbar{position:relative;height:clamp(20px,2.4vw,30px);display:flex;justify-content:center;align-items:flex-end}
+.strap{position:relative;width:clamp(160px,20vw,250px);height:72%;border-radius:10px 10px 0 0;
+ background:var(--grainD),linear-gradient(#55514d,#24221f);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 -3px 4px rgba(0,0,0,.6)}
+.strap::before,.strap::after{content:"";position:absolute;bottom:0;width:clamp(26px,3vw,36px);height:72%;border-radius:4px 4px 0 0;background:linear-gradient(90deg,#141516,#3d4044 40%,#26282b 75%,#0e0f10);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.strap::before{left:-22px}.strap::after{right:-22px}
+.grille{--g1:#ff1f3d;--g2:#9a0820;--g3:#2a020a;--gs:#ffd0d8;position:relative;height:clamp(130px,17vw,220px);border-radius:4px;overflow:hidden;background:#050505;box-shadow:0 0 0 2px #0a0a0a,0 0 0 4px #3a3d40}
+.valves{position:absolute;inset:0;width:100%;height:100%}
+.mesh{position:absolute;inset:0;z-index:1;background:var(--oxide),var(--stH) 0 0/400px 80px,var(--stHd) 0 0/400px 80px,radial-gradient(ellipse 7% 16% at 18% 72%,rgba(0,0,0,.55),transparent 70%),radial-gradient(ellipse 6% 13% at 17.4% 69%,rgba(255,255,255,.12),transparent 70%),radial-gradient(ellipse 5% 12% at 71% 30%,rgba(0,0,0,.5),transparent 70%),radial-gradient(ellipse 4% 9% at 70.5% 28%,rgba(255,255,255,.1),transparent 70%),radial-gradient(ellipse 9% 10% at 88% 82%,rgba(40,30,20,.55),transparent 70%),radial-gradient(ellipse 14% 30% at 42% 92%,rgba(60,45,25,.35),transparent 70%),linear-gradient(118deg,transparent 18%,rgba(255,255,255,.14) 21%,transparent 25%,transparent 52%,rgba(255,255,255,.1) 55%,transparent 58%,transparent 80%,rgba(255,255,255,.12) 82%,transparent 85%),repeating-linear-gradient(100deg,rgba(255,255,255,.03) 0 2px,transparent 2px 7px),linear-gradient(160deg,#3a3d41,#111214 30%,#2a2d31 46%,#0a0b0c 62%,#24272a 78%,#0e0f10);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26.00' height='45.03'%3E%3Cpath fill-rule='evenodd' d='M0 0 H26.00 V45.03 H0 Z M0.00 -12.61 L10.92 -6.30 L10.92 6.30 L0.00 12.61 L-10.92 6.30 L-10.92 -6.30 Z M26.00 -12.61 L36.92 -6.30 L36.92 6.30 L26.00 12.61 L15.08 6.30 L15.08 -6.30 Z M13.00 9.91 L23.92 16.21 L23.92 28.82 L13.00 35.13 L2.08 28.82 L2.08 16.21 Z M0.00 32.42 L10.92 38.73 L10.92 51.34 L0.00 57.64 L-10.92 51.34 L-10.92 38.73 Z M26.00 32.42 L36.92 38.73 L36.92 51.34 L26.00 57.64 L15.08 51.34 L15.08 38.73 Z'/%3E%3C/svg%3E") 0 0/26.00px 45.03px;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26.00' height='45.03'%3E%3Cpath fill-rule='evenodd' d='M0 0 H26.00 V45.03 H0 Z M0.00 -12.61 L10.92 -6.30 L10.92 6.30 L0.00 12.61 L-10.92 6.30 L-10.92 -6.30 Z M26.00 -12.61 L36.92 -6.30 L36.92 6.30 L26.00 12.61 L15.08 6.30 L15.08 -6.30 Z M13.00 9.91 L23.92 16.21 L23.92 28.82 L13.00 35.13 L2.08 28.82 L2.08 16.21 Z M0.00 32.42 L10.92 38.73 L10.92 51.34 L0.00 57.64 L-10.92 51.34 L-10.92 38.73 Z M26.00 32.42 L36.92 38.73 L36.92 51.34 L26.00 57.64 L15.08 51.34 L15.08 38.73 Z'/%3E%3C/svg%3E") 0 0/26.00px 45.03px;filter:drop-shadow(0 -1px 0 rgba(255,255,255,.16)) drop-shadow(1px 3px 2px rgba(0,0,0,.9))}
+ -webkit-mask:radial-gradient(circle,transparent 4.2px,#000 4.7px) 0 0/11px 11px;mask:radial-gradient(circle,transparent 4.2px,#000 4.7px) 0 0/11px 11px}
+.grille::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:4px;box-shadow:inset 0 0 0 7px #1c1e20,inset 0 0 0 8px #050505,inset 0 0 0 9px #3a3d41,inset 0 10px 18px rgba(0,0,0,.55),inset 0 -6px 12px rgba(0,0,0,.45)}
+.grille .scr{z-index:3;opacity:.45}
+.kbadge{position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
+.edtag{position:absolute;z-index:4;left:16px;bottom:12px;padding:4px 12px;border-radius:5px;background:rgba(0,0,0,.72);border:1px solid var(--g1);font:700 12px 'Archivo Narrow',sans-serif;letter-spacing:.12em;color:#ece7dc}
+.kbadge span{display:block;font:900 clamp(33px,4.2vw,63px)/1 Orbitron,'Michroma',sans-serif;letter-spacing:.12em;background:linear-gradient(180deg,#8b9196,#eef0f1 38%,#6f757a 50%,#ffffff 62%,#aab0b5);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:2.5px #050505;paint-order:stroke fill;filter:drop-shadow(0 2px 1px rgba(0,0,0,.95)) drop-shadow(0 0 8px rgba(0,0,0,.75))}
+.redled{position:absolute;z-index:4;right:clamp(18px,3vw,40px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px}
+.redled i{width:10px;height:10px;border-radius:50%;background:#3b0907;box-shadow:0 0 0 2px #222}
+.redled i.on{background:#ff2a1a;box-shadow:0 0 0 2px #222,0 0 10px 3px rgba(255,40,20,.7)}
+.panel::before{content:"";position:absolute;inset:0;background:var(--grime);opacity:.18;border-radius:4px;pointer-events:none}
+.panel{position:relative;margin-top:clamp(12px,1.8vw,20px);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 12px;padding:18px clamp(14px,2vw,26px) 16px;border-radius:4px;color:var(--silver);
+ background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,rgba(0,0,0,.05) 1px 2px),linear-gradient(#1a1b1c,#0b0b0c);
+ box-shadow:0 0 0 2px #050505,0 0 0 3px #3a3d40,inset 0 1px 0 rgba(255,255,255,.1),inset 0 -3px 8px rgba(0,0,0,.6)}
+.panel>*:not(.scr){position:relative;z-index:3}
+.kw b,.tg>b,.jack span,.pw>div>span:last-child{font:700 13px 'Archivo Narrow',sans-serif;letter-spacing:.12em;color:var(--silver);-webkit-mask:var(--worn);mask:var(--worn)}
+.knobs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;text-align:center;flex:1 1 460px;max-width:572px}
+.kw{display:flex;flex-direction:column-reverse;align-items:center;gap:8px}
+.kw small{font-size:13px;color:#8e9499;font-variant-numeric:tabular-nums}
+.knob{width:clamp(44px,4.2vw,54px);aspect-ratio:1;border-radius:50%;position:relative;cursor:ns-resize;touch-action:none;
+ background:repeating-conic-gradient(#08090a 0 4deg,#2b2d30 4deg 8deg);box-shadow:0 8px 12px rgba(0,0,0,.8),0 0 0 2px #050505,inset 0 1px 0 rgba(255,255,255,.08)}
+.knob .cap,.sel .cap{position:absolute;inset:12%;border-radius:50%;
+ background:radial-gradient(circle at 50% 50%,#2c2f33 0 8%,transparent 9%),radial-gradient(circle at 35% 28%,rgba(255,255,255,.16),transparent 45%),conic-gradient(#3b3e42,#0f1011 12%,#2e3135 25%,#0d0e0f 38%,#2a2d31 50%,#0f1011 62%,#33363a 75%,#0c0d0e 88%,#3b3e42);
+ box-shadow:0 0 0 1px #2a2a2a,inset 0 -3px 4px rgba(0,0,0,.4)}
+.knob .cap i,.sel .cap i{position:absolute;left:calc(50% - 1.5px);top:4%;width:3px;height:34%;border-radius:2px;background:#eef0f1;box-shadow:0 0 1px rgba(0,0,0,.8)}
+.ticks{position:absolute;inset:-10px;border-radius:50%;pointer-events:none;background:repeating-conic-gradient(from -135deg,rgba(212,216,219,.75) 0 1.5deg,transparent 1.5deg 27deg);-webkit-mask:radial-gradient(circle,transparent 62%,#000 63%);mask:radial-gradient(circle,transparent 62%,#000 63%);clip-path:polygon(50% 50%,0 100%,0 0,100% 0,100% 100%)}
+.toggles{display:flex;gap:18px;flex-wrap:wrap}
+.tg{display:flex;flex-direction:column;align-items:center;gap:2px;flex:none}
+.dial{position:relative;height:128px}
+.dial .sel{bottom:18px}
+.dial button[data-v]{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;padding:0;border:0;background:none;cursor:pointer;font:600 12px 'Archivo Narrow',sans-serif;color:rgba(212,216,219,.5)}
+.dial button[data-v]::before{content:"";position:absolute;left:4px;top:4px;width:6px;height:6px;border-radius:50%;background:#3b0907;box-shadow:0 0 0 1px rgba(0,0,0,.6)}
+.dial button[aria-checked=true]{color:#f4f5f6}
+.dial button[aria-checked=true]::before{background:#ff2a1a;box-shadow:0 0 6px 2px rgba(255,40,20,.7)}
+.dial button[data-v] span{position:absolute;white-space:nowrap;line-height:1}
+.sel{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:62px;height:62px;border-radius:50%;border:0;padding:0;cursor:pointer;
+ background:repeating-conic-gradient(#08090a 0 5deg,#2b2d30 5deg 10deg);box-shadow:0 7px 10px rgba(0,0,0,.8),0 0 0 2px #050505,inset 0 1px 0 rgba(255,255,255,.08)}
+.sel .cap{transition:transform .15s}
+.jack{display:flex;flex-direction:column;align-items:center;gap:6px}
+.jack i{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle,#000 0 7px,#444 8px,#ddd 10px,#8a8a8a 13px,#cfcfcf 15px,#666 16px);box-shadow:0 3px 5px rgba(0,0,0,.8)}
+.pw{display:flex;align-items:center;gap:18px}
+.pw>div{display:flex;flex-direction:column;align-items:center;gap:6px}
+.led{width:28px;height:28px;border-radius:50%;background:repeating-conic-gradient(rgba(255,255,255,.08) 0 30deg,rgba(0,0,0,.15) 30deg 60deg),radial-gradient(circle at 40% 35%,#6a1a14,#2a0705);box-shadow:0 0 0 4px #b8bcc0,0 0 0 6px #444}
+.led.on{background:repeating-conic-gradient(rgba(255,255,255,.15) 0 30deg,rgba(0,0,0,.12) 30deg 60deg),radial-gradient(circle at 40% 35%,#ffd2c4,#ff2a1a 40%,#a8130a);box-shadow:0 0 0 4px #b8bcc0,0 0 0 6px #444,0 0 26px 9px rgba(255,40,20,.55)}
+.stomp,.rk{width:40px;height:62px;border:0;padding:0;background:none;position:relative;display:block}
+.stomp{cursor:pointer}
+.stomp::before,.rk::before{content:"";position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:radial-gradient(circle,#2a2a2a 0 5px,#e4e6e8 6px,#8a8f93 9px,#c8ccd0 11px,#555 13px);box-shadow:0 3px 5px rgba(0,0,0,.8)}
+.stomp::after,.rk::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:28px;margin-left:-5px;border-radius:5px 5px 3px 3px;background:linear-gradient(90deg,#7a7a7a,#f6f6f6 45%,#8a8a8a);transform-origin:50% 0;transform:rotate(180deg);box-shadow:0 2px 3px #000;transition:transform .12s}
+.stomp[aria-pressed=false]::after{transform:rotate(0deg)}
+.feet{display:flex;justify-content:space-between;padding:0 7%}
+.feet i{width:clamp(44px,6vw,72px);height:14px;border-radius:0 0 6px 6px;background:linear-gradient(#2a2826,#0a0a0a);box-shadow:inset 0 2px 3px rgba(0,0,0,.8)}
+@media(max-width:700px){.redled{display:none}}
+</style>
+<section class="wrap rig">
+  <div class="amp">
+    <div class="topbar"><i class="strap"></i></div>
+    <div class="head" id="pedal">
+      <i class="rim t"></i><i class="rim b"></i><i class="rim l"></i><i class="rim r"></i>
+      <i class="latch l"></i><i class="latch r"></i>
+      <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+      <i class="ball tl"></i><i class="ball tr"></i><i class="ball bl"></i><i class="ball br"></i>
+      <div class="baffle">
+      <div class="grille">
+        <svg class="valves" viewBox="-320 0 1640 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="glass" x1="0" x2="1"><stop offset="0" stop-color="#d9b8a8" stop-opacity=".45"/><stop offset=".22" stop-color="#ffffff" stop-opacity=".3"/><stop offset=".5" stop-color="#3a2f27" stop-opacity=".18"/><stop offset="1" stop-color="#1a1410" stop-opacity=".6"/></linearGradient>
+            <radialGradient id="getter"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#b9bdc0"/><stop offset="1" stop-color="#3b3d3f" stop-opacity=".6"/></radialGradient>
+            <radialGradient id="hot"><stop offset="0" stop-color="#fff4d6" stop-opacity="1"/><stop offset=".4" stop-color="#ffc85a" stop-opacity=".8"/><stop offset="1" stop-color="#c9952e" stop-opacity="0"/></radialGradient>
+            <radialGradient id="backlight" cx=".52" cy=".55" r=".75"><stop offset="0" style="stop-color:var(--g1)"/><stop offset=".45" style="stop-color:var(--g2)"/><stop offset=".8" style="stop-color:var(--g3)"/><stop offset="1" stop-color="#070606"/></radialGradient>
+            <filter id="vblur"><feGaussianBlur stdDeviation="10"/></filter>
+          <linearGradient id="capBlue" x1="0" x2="1"><stop offset="0" stop-color="#0d2a52"/><stop offset=".3" stop-color="#3f7cc4"/><stop offset=".55" stop-color="#1d4f8f"/><stop offset="1" stop-color="#0a1f3d"/></linearGradient>
+            <linearGradient id="capTop" x1="0" x2="1"><stop offset="0" stop-color="#6b7075"/><stop offset=".35" stop-color="#e6e8ea"/><stop offset="1" stop-color="#55595d"/></linearGradient>
+            <linearGradient id="xfmr" x1="0" x2="1"><stop offset="0" stop-color="#0b0b0c"/><stop offset=".3" stop-color="#2c2e31"/><stop offset=".6" stop-color="#17181a"/><stop offset="1" stop-color="#070708"/></linearGradient>
+            <linearGradient id="bell" x1="0" x2="1"><stop offset="0" stop-color="#121314"/><stop offset=".3" stop-color="#4a4d51"/><stop offset=".6" stop-color="#26282b"/><stop offset="1" stop-color="#0d0e0f"/></linearGradient>
+            <pattern id="lam" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="2" fill="rgba(255,255,255,.05)"/></pattern>
+          </defs>
+          <rect x="-320" width="1640" height="260" fill="#070606"/>
+          <rect x="-320" y="0" width="1640" height="260" fill="url(#backlight)" class="breathe"/>
+          <ellipse cx="500" cy="150" rx="780" ry="110" style="fill:var(--g1)" opacity=".6" filter="url(#vblur)" class="neon"/>
+          <ellipse cx="500" cy="140" rx="300" ry="95" style="fill:var(--g1)" opacity=".45" filter="url(#vblur)" class="drift"/>
+          <rect x="-280" y="212" width="1560" height="10" rx="5" style="fill:var(--g1)" filter="url(#vblur)" class="neon"/>
+          <rect x="-260" y="214" width="1520" height="4" rx="2" style="fill:var(--gs)" opacity=".85" class="neon"/>
+          <rect x="-320" y="236" width="1640" height="24" fill="#151617"/>
+          <g transform="translate(-40 0)"><g transform="translate(-102 36) scale(.85)"><rect x="4" y="226" width="44" height="16" rx="3" fill="#0d0d0d"/><path d="M6 228 V112 Q6 92 26 92 Q46 92 46 112 V228 Z" fill="url(#glass)" stroke="rgba(255,214,205,.75)" stroke-width="2"/><path d="M10 222 V114 Q10 98 22 96" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2.5" stroke-linecap="round"/><rect x="15" y="136" width="22" height="70" fill="#5a5d60"/><rect x="15" y="136" width="5" height="70" fill="#8d9195"/><rect x="13" y="130" width="26" height="6" fill="#8d8f90"/><rect x="13" y="206" width="26" height="5" fill="#8d8f90"/><ellipse cx="26" cy="104" rx="14" ry="9" fill="url(#getter)"/></g><g transform="translate(-44 36) scale(.85)"><rect x="4" y="226" width="44" height="16" rx="3" fill="#0d0d0d"/><path d="M6 228 V112 Q6 92 26 92 Q46 92 46 112 V228 Z" fill="url(#glass)" stroke="rgba(255,214,205,.75)" stroke-width="2"/><path d="M10 222 V114 Q10 98 22 96" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2.5" stroke-linecap="round"/><rect x="15" y="136" width="22" height="70" fill="#5a5d60"/><rect x="15" y="136" width="5" height="70" fill="#8d9195"/><rect x="13" y="130" width="26" height="6" fill="#8d8f90"/><rect x="13" y="206" width="26" height="5" fill="#8d8f90"/><ellipse cx="26" cy="104" rx="14" ry="9" fill="url(#getter)"/></g><g transform="translate(14 36) scale(.85)"><rect x="4" y="226" width="44" height="16" rx="3" fill="#0d0d0d"/><path d="M6 228 V112 Q6 92 26 92 Q46 92 46 112 V228 Z" fill="url(#glass)" stroke="rgba(255,214,205,.75)" stroke-width="2"/><path d="M10 222 V114 Q10 98 22 96" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2.5" stroke-linecap="round"/><rect x="15" y="136" width="22" height="70" fill="#5a5d60"/><rect x="15" y="136" width="5" height="70" fill="#8d9195"/><rect x="13" y="130" width="26" height="6" fill="#8d8f90"/><rect x="13" y="206" width="26" height="5" fill="#8d8f90"/><ellipse cx="26" cy="104" rx="14" ry="9" fill="url(#getter)"/></g><g transform="translate(72 36) scale(.85)"><rect x="4" y="226" width="44" height="16" rx="3" fill="#0d0d0d"/><path d="M6 228 V112 Q6 92 26 92 Q46 92 46 112 V228 Z" fill="url(#glass)" stroke="rgba(255,214,205,.75)" stroke-width="2"/><path d="M10 222 V114 Q10 98 22 96" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2.5" stroke-linecap="round"/><rect x="15" y="136" width="22" height="70" fill="#5a5d60"/><rect x="15" y="136" width="5" height="70" fill="#8d9195"/><rect x="13" y="130" width="26" height="6" fill="#8d8f90"/><rect x="13" y="206" width="26" height="5" fill="#8d8f90"/><ellipse cx="26" cy="104" rx="14" ry="9" fill="url(#getter)"/></g><g transform="translate(150 12) scale(.95)"><rect x="6" y="222" width="72" height="22" rx="4" fill="#0d0d0d"/><path d="M8 226 V70 Q8 30 42 30 Q76 30 76 70 V226 Z" fill="url(#glass)" stroke="rgba(255,214,205,.75)" stroke-width="2.5"/><path d="M13 218 V72 Q13 40 34 35" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="3" stroke-linecap="round"/><path d="M71 210 V76" fill="none" stroke="rgba(255,190,180,.45)" stroke-width="2" stroke-linecap="round"/><rect x="22" y="96" width="40" height="104" fill="#5c5f62"/><rect x="22" y="96" width="7" height="104" fill="#909498"/><rect x="18" y="88" width="48" height="8" fill="#9a9c9d"/><rect x="18" y="200" width="48" height="6" fill="#9a9c9d"/><path d="M42 96 V200" stroke="#26282a" stroke-width="6"/><ellipse cx="42" cy="50" rx="24" ry="14" fill="url(#getter)"/></g><g transform="translate(238 12) scale(.95)"><rect x="6" y="222" width="72" height="22" rx="4" fill="#0d0d0d"/><path d="M8 226 V70 Q8 30 42 30 Q76 30 76 70 V226 Z" fill="url(#glass)" stroke="rgba(255,214,205,.75)" stroke-width="2.5"/><path d="M13 218 V72 Q13 40 34 35" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="3" stroke-linecap="round"/><path d="M71 210 V76" fill="none" stroke="rgba(255,190,180,.45)" stroke-width="2" stroke-linecap="round"/><rect x="22" y="96" width="40" height="104" fill="#5c5f62"/><rect x="22" y="96" width="7" height="104" fill="#909498"/><rect x="18" y="88" width="48" height="8" fill="#9a9c9d"/><rect x="18" y="200" width="48" height="6" fill="#9a9c9d"/><path d="M42 96 V200" stroke="#26282a" stroke-width="6"/><ellipse cx="42" cy="50" rx="24" ry="14" fill="url(#getter)"/></g><g transform="translate(326 12) scale(.95)"><rect x="6" y="222" width="72" height="22" rx="4" fill="#0d0d0d"/><path d="M8 226 V70 Q8 30 42 30 Q76 30 76 70 V226 Z" fill="url(#glass)" stroke="rgba(255,214,205,.75)" stroke-width="2.5"/><path d="M13 218 V72 Q13 40 34 35" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="3" stroke-linecap="round"/><path d="M71 210 V76" fill="none" stroke="rgba(255,190,180,.45)" stroke-width="2" stroke-linecap="round"/><rect x="22" y="96" width="40" height="104" fill="#5c5f62"/><rect x="22" y="96" width="7" height="104" fill="#909498"/><rect x="18" y="88" width="48" height="8" fill="#9a9c9d"/><rect x="18" y="200" width="48" height="6" fill="#9a9c9d"/><path d="M42 96 V200" stroke="#26282a" stroke-width="6"/><ellipse cx="42" cy="50" rx="24" ry="14" fill="url(#getter)"/></g><g transform="translate(414 12) scale(.95)"><rect x="6" y="222" width="72" height="22" rx="4" fill="#0d0d0d"/><path d="M8 226 V70 Q8 30 42 30 Q76 30 76 70 V226 Z" fill="url(#glass)" stroke="rgba(255,214,205,.75)" stroke-width="2.5"/><path d="M13 218 V72 Q13 40 34 35" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="3" stroke-linecap="round"/><path d="M71 210 V76" fill="none" stroke="rgba(255,190,180,.45)" stroke-width="2" stroke-linecap="round"/><rect x="22" y="96" width="40" height="104" fill="#5c5f62"/><rect x="22" y="96" width="7" height="104" fill="#909498"/><rect x="18" y="88" width="48" height="8" fill="#9a9c9d"/><rect x="18" y="200" width="48" height="6" fill="#9a9c9d"/><path d="M42 96 V200" stroke="#26282a" stroke-width="6"/><ellipse cx="42" cy="50" rx="24" ry="14" fill="url(#getter)"/></g><g transform="translate(502 12) scale(.95)"><rect x="6" y="222" width="72" height="22" rx="4" fill="#0d0d0d"/><path d="M8 226 V70 Q8 30 42 30 Q76 30 76 70 V226 Z" fill="url(#glass)" stroke="rgba(255,214,205,.75)" stroke-width="2.5"/><path d="M13 218 V72 Q13 40 34 35" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="3" stroke-linecap="round"/><path d="M71 210 V76" fill="none" stroke="rgba(255,190,180,.45)" stroke-width="2" stroke-linecap="round"/><rect x="22" y="96" width="40" height="104" fill="#5c5f62"/><rect x="22" y="96" width="7" height="104" fill="#909498"/><rect x="18" y="88" width="48" height="8" fill="#9a9c9d"/><rect x="18" y="200" width="48" height="6" fill="#9a9c9d"/><path d="M42 96 V200" stroke="#26282a" stroke-width="6"/><ellipse cx="42" cy="50" rx="24" ry="14" fill="url(#getter)"/></g><g transform="translate(590 12) scale(.95)"><rect x="6" y="222" width="72" height="22" rx="4" fill="#0d0d0d"/><path d="M8 226 V70 Q8 30 42 30 Q76 30 76 70 V226 Z" fill="url(#glass)" stroke="rgba(255,214,205,.75)" stroke-width="2.5"/><path d="M13 218 V72 Q13 40 34 35" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="3" stroke-linecap="round"/><path d="M71 210 V76" fill="none" stroke="rgba(255,190,180,.45)" stroke-width="2" stroke-linecap="round"/><rect x="22" y="96" width="40" height="104" fill="#5c5f62"/><rect x="22" y="96" width="7" height="104" fill="#909498"/><rect x="18" y="88" width="48" height="8" fill="#9a9c9d"/><rect x="18" y="200" width="48" height="6" fill="#9a9c9d"/><path d="M42 96 V200" stroke="#26282a" stroke-width="6"/><ellipse cx="42" cy="50" rx="24" ry="14" fill="url(#getter)"/></g><g transform="translate(678 12) scale(.95)"><rect x="6" y="222" width="72" height="22" rx="4" fill="#0d0d0d"/><path d="M8 226 V70 Q8 30 42 30 Q76 30 76 70 V226 Z" fill="url(#glass)" stroke="rgba(255,214,205,.75)" stroke-width="2.5"/><path d="M13 218 V72 Q13 40 34 35" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="3" stroke-linecap="round"/><path d="M71 210 V76" fill="none" stroke="rgba(255,190,180,.45)" stroke-width="2" stroke-linecap="round"/><rect x="22" y="96" width="40" height="104" fill="#5c5f62"/><rect x="22" y="96" width="7" height="104" fill="#909498"/><rect x="18" y="88" width="48" height="8" fill="#9a9c9d"/><rect x="18" y="200" width="48" height="6" fill="#9a9c9d"/><path d="M42 96 V200" stroke="#26282a" stroke-width="6"/><ellipse cx="42" cy="50" rx="24" ry="14" fill="url(#getter)"/></g><g transform="translate(766 12) scale(.95)"><rect x="6" y="222" width="72" height="22" rx="4" fill="#0d0d0d"/><path d="M8 226 V70 Q8 30 42 30 Q76 30 76 70 V226 Z" fill="url(#glass)" stroke="rgba(255,214,205,.75)" stroke-width="2.5"/><path d="M13 218 V72 Q13 40 34 35" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="3" stroke-linecap="round"/><path d="M71 210 V76" fill="none" stroke="rgba(255,190,180,.45)" stroke-width="2" stroke-linecap="round"/><rect x="22" y="96" width="40" height="104" fill="#5c5f62"/><rect x="22" y="96" width="7" height="104" fill="#909498"/><rect x="18" y="88" width="48" height="8" fill="#9a9c9d"/><rect x="18" y="200" width="48" height="6" fill="#9a9c9d"/><path d="M42 96 V200" stroke="#26282a" stroke-width="6"/><ellipse cx="42" cy="50" rx="24" ry="14" fill="url(#getter)"/></g><g transform="translate(854 12) scale(.95)"><rect x="6" y="222" width="72" height="22" rx="4" fill="#0d0d0d"/><path d="M8 226 V70 Q8 30 42 30 Q76 30 76 70 V226 Z" fill="url(#glass)" stroke="rgba(255,214,205,.75)" stroke-width="2.5"/><path d="M13 218 V72 Q13 40 34 35" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="3" stroke-linecap="round"/><path d="M71 210 V76" fill="none" stroke="rgba(255,190,180,.45)" stroke-width="2" stroke-linecap="round"/><rect x="22" y="96" width="40" height="104" fill="#5c5f62"/><rect x="22" y="96" width="7" height="104" fill="#909498"/><rect x="18" y="88" width="48" height="8" fill="#9a9c9d"/><rect x="18" y="200" width="48" height="6" fill="#9a9c9d"/><path d="M42 96 V200" stroke="#26282a" stroke-width="6"/><ellipse cx="42" cy="50" rx="24" ry="14" fill="url(#getter)"/></g><g transform="translate(950 36) scale(.85)"><rect x="4" y="226" width="44" height="16" rx="3" fill="#0d0d0d"/><path d="M6 228 V112 Q6 92 26 92 Q46 92 46 112 V228 Z" fill="url(#glass)" stroke="rgba(255,214,205,.75)" stroke-width="2"/><path d="M10 222 V114 Q10 98 22 96" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2.5" stroke-linecap="round"/><rect x="15" y="136" width="22" height="70" fill="#5a5d60"/><rect x="15" y="136" width="5" height="70" fill="#8d9195"/><rect x="13" y="130" width="26" height="6" fill="#8d8f90"/><rect x="13" y="206" width="26" height="5" fill="#8d8f90"/><ellipse cx="26" cy="104" rx="14" ry="9" fill="url(#getter)"/></g><g transform="translate(1008 36) scale(.85)"><rect x="4" y="226" width="44" height="16" rx="3" fill="#0d0d0d"/><path d="M6 228 V112 Q6 92 26 92 Q46 92 46 112 V228 Z" fill="url(#glass)" stroke="rgba(255,214,205,.75)" stroke-width="2"/><path d="M10 222 V114 Q10 98 22 96" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2.5" stroke-linecap="round"/><rect x="15" y="136" width="22" height="70" fill="#5a5d60"/><rect x="15" y="136" width="5" height="70" fill="#8d9195"/><rect x="13" y="130" width="26" height="6" fill="#8d8f90"/><rect x="13" y="206" width="26" height="5" fill="#8d8f90"/><ellipse cx="26" cy="104" rx="14" ry="9" fill="url(#getter)"/></g><g transform="translate(1066 36) scale(.85)"><rect x="4" y="226" width="44" height="16" rx="3" fill="#0d0d0d"/><path d="M6 228 V112 Q6 92 26 92 Q46 92 46 112 V228 Z" fill="url(#glass)" stroke="rgba(255,214,205,.75)" stroke-width="2"/><path d="M10 222 V114 Q10 98 22 96" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2.5" stroke-linecap="round"/><rect x="15" y="136" width="22" height="70" fill="#5a5d60"/><rect x="15" y="136" width="5" height="70" fill="#8d9195"/><rect x="13" y="130" width="26" height="6" fill="#8d8f90"/><rect x="13" y="206" width="26" height="5" fill="#8d8f90"/><ellipse cx="26" cy="104" rx="14" ry="9" fill="url(#getter)"/></g><g transform="translate(1124 36) scale(.85)"><rect x="4" y="226" width="44" height="16" rx="3" fill="#0d0d0d"/><path d="M6 228 V112 Q6 92 26 92 Q46 92 46 112 V228 Z" fill="url(#glass)" stroke="rgba(255,214,205,.75)" stroke-width="2"/><path d="M10 222 V114 Q10 98 22 96" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2.5" stroke-linecap="round"/><rect x="15" y="136" width="22" height="70" fill="#5a5d60"/><rect x="15" y="136" width="5" height="70" fill="#8d9195"/><rect x="13" y="130" width="26" height="6" fill="#8d8f90"/><rect x="13" y="206" width="26" height="5" fill="#8d8f90"/><ellipse cx="26" cy="104" rx="14" ry="9" fill="url(#getter)"/></g>
+          <g style="mix-blend-mode:screen"><g><ellipse class="heat h1" cx="-80" cy="206" rx="8" ry="14" fill="url(#hot)" opacity="1"/><ellipse class="heat h2" cx="-22" cy="206" rx="8" ry="14" fill="url(#hot)" opacity="1"/><ellipse class="heat h3" cx="36" cy="206" rx="8" ry="14" fill="url(#hot)" opacity="1"/><ellipse class="heat h4" cx="94" cy="206" rx="8" ry="14" fill="url(#hot)" opacity="1"/><ellipse class="heat h0" cx="972" cy="206" rx="8" ry="14" fill="url(#hot)" opacity="1"/><ellipse class="heat h1" cx="1030" cy="206" rx="8" ry="14" fill="url(#hot)" opacity="1"/><ellipse class="heat h2" cx="1088" cy="206" rx="8" ry="14" fill="url(#hot)" opacity="1"/><ellipse class="heat h3" cx="1146" cy="206" rx="8" ry="14" fill="url(#hot)" opacity="1"/><ellipse class="heat h4" cx="190" cy="198" rx="15" ry="21" fill="url(#hot)" opacity="1"/><ellipse class="heat h0" cx="278" cy="198" rx="15" ry="21" fill="url(#hot)" opacity="1"/><ellipse class="heat h1" cx="366" cy="198" rx="15" ry="21" fill="url(#hot)" opacity="1"/><ellipse class="heat h2" cx="454" cy="198" rx="15" ry="21" fill="url(#hot)" opacity="1"/><ellipse class="heat h3" cx="542" cy="198" rx="15" ry="21" fill="url(#hot)" opacity="1"/><ellipse class="heat h4" cx="630" cy="198" rx="15" ry="21" fill="url(#hot)" opacity="1"/><ellipse class="heat h0" cx="718" cy="198" rx="15" ry="21" fill="url(#hot)" opacity="1"/><ellipse class="heat h1" cx="806" cy="198" rx="15" ry="21" fill="url(#hot)" opacity="1"/><ellipse class="heat h2" cx="894" cy="198" rx="15" ry="21" fill="url(#hot)" opacity="1"/></g>
+          <g id="vents"><ellipse cx="542" cy="160" rx="520" ry="100" style="fill:var(--g1)" opacity=".45" filter="url(#vblur)"/><ellipse cx="-80" cy="180" rx="10" ry="34" fill="url(#hot)"/><ellipse cx="-22" cy="180" rx="10" ry="34" fill="url(#hot)"/><ellipse cx="36" cy="180" rx="10" ry="34" fill="url(#hot)"/><ellipse cx="94" cy="180" rx="10" ry="34" fill="url(#hot)"/><ellipse cx="972" cy="180" rx="10" ry="34" fill="url(#hot)"/><ellipse cx="1030" cy="180" rx="10" ry="34" fill="url(#hot)"/><ellipse cx="1088" cy="180" rx="10" ry="34" fill="url(#hot)"/><ellipse cx="1146" cy="180" rx="10" ry="34" fill="url(#hot)"/><ellipse cx="190" cy="155" rx="21" ry="59" fill="url(#hot)"/><path d="M190 107 V198" stroke="#f0cf7a" stroke-width="2" opacity=".55"/><ellipse cx="278" cy="155" rx="21" ry="59" fill="url(#hot)"/><path d="M278 107 V198" stroke="#f0cf7a" stroke-width="2" opacity=".55"/><ellipse cx="366" cy="155" rx="21" ry="59" fill="url(#hot)"/><path d="M366 107 V198" stroke="#f0cf7a" stroke-width="2" opacity=".55"/><ellipse cx="454" cy="155" rx="21" ry="59" fill="url(#hot)"/><path d="M454 107 V198" stroke="#f0cf7a" stroke-width="2" opacity=".55"/><ellipse cx="542" cy="155" rx="21" ry="59" fill="url(#hot)"/><path d="M542 107 V198" stroke="#f0cf7a" stroke-width="2" opacity=".55"/><ellipse cx="630" cy="155" rx="21" ry="59" fill="url(#hot)"/><path d="M630 107 V198" stroke="#f0cf7a" stroke-width="2" opacity=".55"/><ellipse cx="718" cy="155" rx="21" ry="59" fill="url(#hot)"/><path d="M718 107 V198" stroke="#f0cf7a" stroke-width="2" opacity=".55"/><ellipse cx="806" cy="155" rx="21" ry="59" fill="url(#hot)"/><path d="M806 107 V198" stroke="#f0cf7a" stroke-width="2" opacity=".55"/><ellipse cx="894" cy="155" rx="21" ry="59" fill="url(#hot)"/><path d="M894 107 V198" stroke="#f0cf7a" stroke-width="2" opacity=".55"/></g></g>
+        </g></svg>
+        <div class="mesh"></div>
+        <div class="kbadge"><span>KRANKED</span></div>
+        <div class="edtag" id="edtag" hidden>EDITING HEAD 1</div>
+        <svg class="scr" id="treadScr" viewBox="0 0 1000 260" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="panel">
+        <svg class="scr" id="panelScr" viewBox="0 0 1000 200" preserveAspectRatio="none"></svg>
+        <div class="jack"><i></i><span>INPUT</span></div>
+        <div class="toggles" id="toggles"></div>
+        <div class="knobs" id="knobs"></div>
+        <i class="screw" style="left:8px;top:8px"></i><i class="screw" style="right:8px;top:8px"></i><i class="screw" style="left:8px;bottom:8px"></i><i class="screw" style="right:8px;bottom:8px"></i>
+        <div class="pw"><div><span class="led on" id="led"></span><span>ON</span></div><div><button class="stomp" id="stomp" aria-label="Standby (bypass switch)" aria-pressed="true"></button><span>STANDBY</span></div></div>
+      </div>
+      </div>
+      <svg class="scr" id="tolexScr" viewBox="0 0 1000 500" preserveAspectRatio="none" style="z-index:1"></svg>
+    </div>
+    <div class="feet"><i></i><i></i></div>
+  </div>
+</section>
+
+<style>
+.rigmix{padding-bottom:26px}
+.rigmix h2{font-size:22px;font-weight:800;margin-bottom:4px}
+.rigmix>p{color:var(--mute);font-size:14px;margin:0 0 12px}
+.heads{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.hcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.hcard{--hc:#ff2a3a}
+.hcard.editing{border-color:var(--hc);box-shadow:0 0 0 1px var(--hc) inset}
+.hcard.muted .mini{filter:grayscale(1) brightness(.45)}
+.hsel{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"m m" "b e" "t t";gap:2px 8px;text-align:left;background:none;border:0;padding:0;cursor:pointer;color:inherit}
+.hsel b{grid-area:b;font-size:16px}.hsel .hm{grid-area:t;font-size:13px;color:var(--mute)}.hsel em{grid-area:e;justify-self:end;align-self:center;font-style:normal;font-size:12px;color:var(--hc)}
+.mini{grid-area:m;display:block;height:40px;border-radius:5px;margin-bottom:6px;position:relative;overflow:hidden;
+ background:radial-gradient(ellipse 60% 90% at 50% 60%,var(--hc),var(--hd) 60%,#050505);box-shadow:inset 0 0 0 3px #1c1d1f,inset 0 0 0 4px #4a4d51}
+.mini i{position:absolute;inset:4px;background:radial-gradient(circle,transparent 2.2px,#0b0b0c 2.8px) 0 0/7px 7px}
+.hrow{display:grid;grid-template-columns:42px minmax(0,1fr) 56px;align-items:center;gap:8px;font-size:13px;color:var(--mute);min-height:32px}
+.hrow input[type=range]{width:100%;accent-color:var(--hc)}
+.hrow output{font-size:13px;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.hbtns{display:flex;gap:6px}
+.hbtns button{min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:#23272b;color:var(--ink);cursor:pointer;font-weight:600}
+.hbtns button[aria-pressed=true]{background:var(--hc);border-color:var(--hc);color:#fff}
+.hbtns button[data-k=remove]{margin-left:auto;background:none}
+.hadd{border:1px dashed #4a4f55;border-radius:14px;background:none;color:var(--ink);cursor:pointer;min-height:160px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-weight:700;font-size:15px}
+.hadd span{font-size:30px;line-height:1;color:#ff2a3a}.hadd small{font-weight:400;color:var(--mute);font-size:12px}
+</style>
+<section class="wrap rigmix">
+  <h2>Rig</h2>
+  <p id="rigNote">One head. Add another to blend amps in parallel.</p>
+  <div class="heads" id="heads"></div>
+</section>
+
+<style>
+.presets{padding-bottom:26px}
+.presets h2{font-size:22px;font-weight:800;margin-bottom:4px}
+.presets>p{color:var(--mute);font-size:14px;margin:0 0 12px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.pgrid button{text-align:left;min-height:44px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);cursor:pointer;display:flex;flex-direction:column;gap:4px}
+.pgrid button b{font-size:16px}
+.pgrid button span{font-size:13px;color:var(--mute);line-height:1.35}
+.pgrid button em{font-style:normal;font-size:12px;color:var(--accent);font-variant-numeric:tabular-nums}
+.pgrid button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+</style>
+<section class="wrap presets">
+  <h2>Example settings</h2>
+  <p>Click one to load it, then tweak from there. Selecting a setting moves the knobs and selector dials on the amp.</p>
+  <div class="pgrid" id="presets"></div>
+</section>
+
+<section class="wrap main2">
+<style>
+.main2{padding-bottom:28px}.side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}@media(max-width:800px){.side{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card h2{font-size:20px;font-weight:800;margin-bottom:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:#23272b;cursor:pointer;font-weight:600}
+.btn[aria-pressed=true],.btn.primary{background:var(--accent);color:#1a1208;border-color:var(--accent)}
+.btn.primary{min-width:110px}
+label.ctl{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute);min-height:44px}
+input[type=range]{accent-color:var(--accent);width:150px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.meter{height:8px;border-radius:4px;background:#0c0e10;overflow:hidden;flex:1;min-width:120px}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5fd38d,#ffd84a 70%,#ff4d3d)}
+.chain{display:flex;flex-direction:column;gap:6px}
+.st{display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px;align-items:start;padding:8px 10px;border-radius:10px;background:#15181b}
+.st.off{opacity:.38}
+.lamp{width:14px;height:14px;border-radius:50%;margin-top:4px;background:#3a2414}
+.st b{font-size:15px}
+.st div span{display:block;font-size:13px;color:var(--mute)}
+.mdesc{font-size:14px;color:var(--mute);margin:0 0 12px}
+.mdesc b{color:var(--ink)}
+</style>
+  <div class="side">
+    <div class="card">
+      <h2>Signal in</h2>
+      <div class="row">
+        <button class="btn primary" id="play">Play</button>
+        <button class="btn" id="srcDemo" aria-pressed="true">Demo riff</button>
+        <label class="btn" style="display:inline-flex;align-items:center" for="file">Load DI file</label>
+        <input type="file" id="file" accept="audio/*" hidden>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label class="ctl">Input trim <input type="range" id="input" min="-12" max="12" step="0.5" value="0"> <span id="inputV">0 dB</span></label>
+      </div>
+      <div class="row"><span style="font-size:13px;color:var(--mute)">Out</span><div class="meter"><i id="meter"></i></div></div>
+      <p class="note" id="srcNote">The demo is a synthesised palm-muted riff from a plucked-string model, standing in for a dry guitar DI. Live instrument input isn't available inside this page, so record a clean DI track and load it here instead.</p>
+    </div>
+    <div class="card">
+      <h2 id="chainTitle">Circuit</h2>
+      <p class="mdesc" id="mdesc"></p>
+      <div class="chain" id="chain"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.plots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;padding-bottom:28px}
+@media(max-width:800px){.plots{grid-template-columns:minmax(0,1fr)}}
+canvas{display:block;width:100%;height:220px;border-radius:10px;background:#0c0e10}
+.plots h2{font-size:20px;font-weight:800;margin-bottom:4px}
+.plots p{font-size:13px;color:var(--mute);margin:0 0 10px}
+</style>
+<section class="wrap plots">
+  <div class="card"><h2>Tone stack and cabinet response</h2><p id="eqSub">Updates as you turn Low and High or change the Amp and Mic switches.</p><canvas id="eq"></canvas></div>
+  <div class="card"><h2>Output waveform</h2><p>Watch the clipping shape change between circuits: soft and lopsided for tubes, flat-topped for JFETs.</p><canvas id="scope"></canvas></div>
+</section>
+
+<style>
+.how{padding-bottom:48px}
+.how h2{font-size:clamp(26px,3.5vw,34px);font-weight:800;margin-bottom:16px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+.cols h3{font-size:20px;margin-bottom:4px}
+.cols .tag{font-size:13px;color:var(--accent);margin-bottom:10px;display:block}
+.cols p,.cols li{font-size:15px}
+.cols ul{padding-left:18px;margin:8px 0 0}
+.sw{font-size:15px;color:var(--mute);max-width:80ch}
+.sw b{color:var(--ink)}
+</style>
+<section class="wrap how">
+  <h2>How each circuit is modelled</h2>
+  <div class="cols" id="cols"></div>
+  <p class="sw" style="margin-top:22px"><b>Selector dials.</b> AMP picks the circuit. MOD sets gain structure: Normal runs the base stage count, Hi-Gain multiplies the main gain stage by 2.2, and Hot-Wired does that and switches in one extra cascaded stage (so the Marshall goes from 3 to 4 stages, the Mesa from 4 to 5, the Randall from 3 to 4 JFETs, the Vox from 2 to 3, the Orange from 3 to 4, the Peavey from 5 to 6 and the Fender from 2 to 3). MIC changes the speaker-cabinet and microphone filter: Classic (on-axis at the cone edge), Center (brighter, more presence) and Off-axis (darker, rounder). <b>Knobs.</b> Drive is the interstage gain pot, with a bright cap that fades out as you turn it up, as on the real amps. Low, Mid and High drive the bass, middle and treble pots inside each amp's passive tone stack, or the bands of the Randall's active EQ. Presence lifts or cuts the upper treble and Depth adds or removes low-end thump in the power section, as on modern high-gain heads. Level sets output. All nonlinear stages run at 4× oversampling to keep aliasing down.</p>
+</section>
+
+<script id="shared">
+/* ---------- Shared DSP definitions (also injected into the AudioWorklet) ---------- */
+const MODELS={
+ marshall:{name:'Marshall JCM800-style',tag:'Tube preamp (12AX7) + cathode follower',
+  sound:'Mid-forward crunch, dynamic touch sensitivity, bright bite.',
+  topo:'3–4 cascading gain stages driving a cathode follower into a passive FMV tone stack.',
+  stages:[
+   {n:'V1a · 12AX7 input stage',k:'tri',g:2.2,b:0,hp:25,lp:14000,shF:120,shDb:-5,note:'2.7k cathode, 0.68µF partial bypass'},
+   {n:'Gain pot + bright cap',k:'drive',note:'470pF bright cap fades as Drive rises'},
+   {n:'V1b · 12AX7 gain stage',k:'tri',g:11,b:-0.1,hp:60,lp:9000,shF:300,shDb:-4,mod:true,note:'Main gain stage (MOD multiplies)'},
+   {n:'V2a · 12AX7 gain stage',k:'tri',g:4,b:-0.35,hp:90,lp:7000,note:'10k unbypassed cathode, warm bias'},
+   {n:'V3a · extra stage',k:'tri',g:3.5,b:-0.2,hp:120,lp:6500,hot:true,note:'Hot-Wired only'},
+   {n:'V2b · cathode follower',k:'cf',note:'Unity gain, clips on positive swings into grid current'}],
+  bright:[2500,7],
+  tone:{type:'fmv',R1:220e3,R2:1e6,R3:25e3,R4:33e3,C1:470e-12,C2:22e-9,C3:22e-9,mid:0.65,label:'Passive FMV stack · 33k slope, 470p/22n/22n, Mid fixed at 6.5'},
+  power:{g:1.4,sag:0.6,kind:'tube',post:[['hs',3200,0.707,2.5]],label:'EL34 push-pull · moderate sag, presence'},
+  trim:0.9},
+ mesa:{name:'Mesa/Boogie Dual Rectifier-style',tag:'High-gain tube preamp + cold clipper',
+  sound:'Thick, saturated, aggressive low-end, compressed sustain.',
+  topo:'4–5 gain stages with a cold-biased clipper (39kΩ cathode) creating asymmetrical clipping.',
+  stages:[
+   {n:'V1a · 12AX7 input stage',k:'tri',g:2.6,b:0,hp:20,lp:14000,shF:80,shDb:-3,note:'1.5k cathode, fully bypassed'},
+   {n:'Gain pot + bright cap',k:'drive',note:'Bright cap fades as Drive rises'},
+   {n:'V1b · 12AX7 gain stage',k:'tri',g:13,b:-0.05,hp:35,lp:10000,mod:true,note:'Main gain stage (MOD multiplies)'},
+   {n:'V2a · cold clipper',k:'tri',g:2.2,b:-1.15,hp:30,lp:8000,note:'39kΩ unbypassed cathode, biased near cutoff: asymmetric clip'},
+   {n:'V2b · 12AX7 gain stage',k:'tri',g:12,b:-0.1,hp:40,lp:6000,note:'Saturates the clipped wave again'},
+   {n:'V3a · extra stage',k:'tri',g:4,b:-0.2,hp:50,lp:5500,hot:true,note:'Hot-Wired only'},
+   {n:'V3b · cathode follower',k:'cf',note:'Drives the tone stack'}],
+  bright:[3000,5],
+  tone:{type:'fmv',R1:250e3,R2:1e6,R3:25e3,R4:47e3,C1:500e-12,C2:22e-9,C3:22e-9,mid:0.35,label:'Passive FMV stack · 47k slope, Mid fixed low at 3.5'},
+  power:{g:1.8,sag:1.3,kind:'tube',post:[['ls',110,0.707,3.5],['peak',2800,1.0,1.5]],label:'6L6 + tube rectifier · heavy sag, low-end lift'},
+  trim:0.8},
+ randall:{name:'Randall RG100ES-style',tag:'Solid-state JFET preamp + active EQ',
+  sound:'Tight, percussive, scooped mids, zero sag (fast transient response).',
+  topo:'J201-style JFET stages mimic tube clipping, paired with an active EQ.',
+  stages:[
+   {n:'J1 · J201 input stage',k:'jfet',g:2.5,b:-0.5,hp:70,lp:16000,note:'Self-biased at half pinch-off; 70Hz coupling for tightness'},
+   {n:'Drive pot',k:'drive',note:'No bright cap'},
+   {n:'J2 · J201 gain stage',k:'jfet',g:12,b:-0.5,hp:110,lp:10000,mod:true,note:'Square-law transfer, hard cutoff (MOD multiplies)'},
+   {n:'J3 · J201 gain stage',k:'jfet',g:6,b:-0.4,hp:150,lp:8000,note:'Biased slightly hot for asymmetry'},
+   {n:'J4 · extra stage',k:'jfet',g:4,b:-0.45,hp:150,lp:7000,hot:true,note:'Hot-Wired only'}],
+  bright:null,
+  tone:{type:'active',lowF:110,midF:650,midQ:0.8,midDb:-9,highF:3200,extra:[['peak',4500,1.2,3]],makeup:1,label:'Active EQ · ±12dB shelves, fixed −9dB scoop at 650Hz'},
+  power:{g:1.0,sag:0,kind:'ss',post:[],label:'Solid-state power amp · no sag, hard ceiling'},
+  trim:1.05},
+ vox:{name:'Vox AC30 Top Boost-style',tag:'Tube preamp (12AX7) + Top Boost tone stack, class A EL84s',
+  sound:'Chimey, glassy top end, compressed class A breakup.',
+  topo:'Two 12AX7 gain stages (three on Hot-Wired) into a cathode follower and a bright Top Boost-style tone stack, then cathode-biased EL84s with no negative feedback.',
+  stages:[
+   {n:'V1a · 12AX7 input stage',k:'tri',g:2,b:0,hp:20,lp:16000,shF:80,shDb:-2,note:'1.5k cathode, fully bypassed'},
+   {n:'Volume pot + bright cap',k:'drive',note:'Bright cap fades as Drive rises'},
+   {n:'V1b · 12AX7 Top Boost stage',k:'tri',g:8,b:-0.1,hp:30,lp:13000,mod:true,note:'Main gain stage (MOD multiplies)'},
+   {n:'V2a · extra stage',k:'tri',g:3,b:-0.2,hp:60,lp:9000,hot:true,note:'Hot-Wired only'},
+   {n:'V2b · cathode follower',k:'cf',note:'Drives the Top Boost tone stack'}],
+  bright:[3500,8],
+  tone:{type:'fmv',R1:1e6,R2:1e6,R3:10e3,R4:100e3,C1:50e-12,C2:22e-9,C3:22e-9,mid:0.3,label:'Top Boost-style stack · 50p treble cap, 100k slope, bright and scooped'},
+  power:{g:1.6,sag:0.9,kind:'tube',post:[['peak',2600,1.2,3],['hs',5000,0.707,2]],label:'Class A EL84s · no feedback, rectifier sag, chime peak'},
+  trim:0.85},
+ orange:{name:'Orange Rockerverb-style',tag:'Tube preamp (12AX7) + cathode follower, EL34s',
+  sound:'Thick, fuzzy, mid-heavy British grind with a dark, woolly top.',
+  topo:'Three cascaded 12AX7 stages (four on Hot-Wired) into a cathode follower and a mid-heavy tone stack, then EL34s with a strong low-mid push.',
+  stages:[
+   {n:'V1a · 12AX7 input stage',k:'tri',g:2.4,b:0,hp:30,lp:12000,shF:100,shDb:-4,note:'Partial cathode bypass'},
+   {n:'Gain pot + bright cap',k:'drive',note:'Small bright cap, darker voicing'},
+   {n:'V1b · 12AX7 gain stage',k:'tri',g:12,b:-0.1,hp:45,lp:8000,mod:true,note:'Main gain stage (MOD multiplies)'},
+   {n:'V2a · 12AX7 gain stage',k:'tri',g:6,b:-0.3,hp:70,lp:6000,note:'Warm-biased, rounds off the top'},
+   {n:'V3a · extra stage',k:'tri',g:3,b:-0.2,hp:90,lp:5500,hot:true,note:'Hot-Wired only'},
+   {n:'V2b · cathode follower',k:'cf',note:'Drives the tone stack'}],
+  bright:[1800,3],
+  tone:{type:'fmv',R1:250e3,R2:1e6,R3:25e3,R4:56e3,C1:470e-12,C2:47e-9,C3:47e-9,mid:0.85,label:'FMV stack with 47n caps, Mid fixed high at 8.5'},
+  power:{g:1.7,sag:0.8,kind:'tube',post:[['peak',750,0.8,3.5],['ls',100,0.707,2],['hs',4500,0.707,-3]],label:'EL34s · low-mid push, darker top'},
+  trim:0.75},
+ peavey:{name:'Peavey 5150-style',tag:'High-gain cascaded 12AX7 preamp + post-gain EQ',
+  sound:'Tight, aggressive, saturated high gain with a sharp, cutting attack.',
+  topo:'Five cascaded 12AX7 stages (six on Hot-Wired) including a cold-biased stage and tight interstage coupling, into a cathode follower and post-gain EQ.',
+  stages:[
+   {n:'V1a · 12AX7 input stage',k:'tri',g:2.6,b:0,hp:40,lp:14000,shF:150,shDb:-5,note:'Partial cathode bypass, tightens the lows'},
+   {n:'Pre gain pot + bright cap',k:'drive',note:'Bright cap fades as Drive rises'},
+   {n:'V1b · 12AX7 gain stage',k:'tri',g:14,b:-0.05,hp:60,lp:10000,mod:true,note:'Main gain stage (MOD multiplies)'},
+   {n:'V2a · cold-biased stage',k:'tri',g:2.6,b:-0.95,hp:80,lp:8000,note:'Unbypassed cathode, asymmetric clipping'},
+   {n:'V2b · 12AX7 gain stage',k:'tri',g:10,b:-0.1,hp:100,lp:7000,note:'Re-saturates the clipped wave'},
+   {n:'V3a · 12AX7 gain stage',k:'tri',g:4,b:-0.4,hp:120,lp:6000,note:'Fifth stage, tight coupling'},
+   {n:'V3b · extra stage',k:'tri',g:3,b:-0.2,hp:120,lp:5500,hot:true,note:'Hot-Wired only'},
+   {n:'V4a · cathode follower',k:'cf',note:'Drives the post-gain EQ'}],
+  bright:[3000,6],
+  tone:{type:'fmv',R1:250e3,R2:1e6,R3:25e3,R4:47e3,C1:470e-12,C2:22e-9,C3:22e-9,mid:0.5,label:'Post-gain FMV stack · Mid at 5'},
+  power:{g:1.9,sag:0.4,kind:'tube',post:[['ls',90,0.707,3],['hs',3500,0.707,3]],label:'6L6s, fixed bias · resonance and presence lift, tight'},
+  trim:0.55},
+ fender:{name:'Fender blackface-style',tag:'Low-gain 12AX7 preamp + Fender tone stack, 6L6s',
+  sound:'Clean, sparkly and scooped, with lots of headroom and a smooth edge of breakup.',
+  topo:'Two 12AX7 gain stages (three on Hot-Wired) with a bright-capped volume pot and a Fender tone stack (deep bass cap, fixed mid resistor), then 6L6s with negative feedback and plenty of clean headroom.',
+  stages:[
+   {n:'V1a · 12AX7 input stage',k:'tri',g:1.8,b:0,hp:15,lp:18000,shF:60,shDb:-1,note:'1.5k cathode, 25µF bypass, full bass'},
+   {n:'Volume pot + bright cap',k:'drive',note:'120pF bright cap, fades as Drive rises'},
+   {n:'V1b · 12AX7 gain stage',k:'tri',g:5,b:-0.05,hp:20,lp:14000,mod:true,note:'Main gain stage (MOD multiplies)'},
+   {n:'V2a · extra stage',k:'tri',g:3,b:-0.15,hp:40,lp:10000,hot:true,note:'Hot-Wired only'}],
+  bright:[2200,9],
+  tone:{type:'fmv',R1:250e3,R2:250e3,R3:10e3,R4:100e3,C1:250e-12,C2:100e-9,C3:47e-9,mid:0.68,label:'Fender stack · 100k slope, 250p/100n/47n, 6.8k-style fixed mid'},
+  power:{g:1.1,sag:0.5,kind:'tube',post:[['peak',110,0.9,2],['hs',4200,0.707,2.5]],label:'6L6s with negative feedback · big clean headroom, sparkle'},
+  trim:1.4}
+};
+const MODEL_KEYS=['marshall','mesa','randall','vox','orange','peavey','fender'];
+const CABS=[
+ {name:'Classic',f:[['hp',75,0.7],['peak',110,1.2,3],['peak',2200,1.0,3],['lp',4800,0.9],['lp',6500,0.6]]},
+ {name:'Center',f:[['hp',70,0.7],['peak',120,1.1,2],['peak',3500,1.2,4],['lp',6500,0.8],['lp',8500,0.6]]},
+ {name:'Off-axis',f:[['hp',80,0.7],['peak',100,1.3,4],['peak',1600,1.0,-3],['lp',3200,0.7],['lp',5000,0.6]]}];
+
+function rbj(t,f,fs,Q,db){const A=Math.pow(10,(db||0)/40),w=2*Math.PI*Math.min(f,fs*0.49)/fs,c=Math.cos(w),s=Math.sin(w),al=s/(2*Q);let b0,b1,b2,a0,a1,a2;
+ if(t==='lp'){b0=(1-c)/2;b1=1-c;b2=b0;a0=1+al;a1=-2*c;a2=1-al}
+ else if(t==='hp'){b0=(1+c)/2;b1=-(1+c);b2=b0;a0=1+al;a1=-2*c;a2=1-al}
+ else if(t==='peak'){b0=1+al*A;b1=-2*c;b2=1-al*A;a0=1+al/A;a1=-2*c;a2=1-al/A}
+ else if(t==='ls'){const q=2*Math.sqrt(A)*al;b0=A*((A+1)-(A-1)*c+q);b1=2*A*((A-1)-(A+1)*c);b2=A*((A+1)-(A-1)*c-q);a0=(A+1)+(A-1)*c+q;a1=-2*((A-1)+(A+1)*c);a2=(A+1)+(A-1)*c-q}
+ else {const q=2*Math.sqrt(A)*al;b0=A*((A+1)+(A-1)*c+q);b1=-2*A*((A-1)+(A+1)*c);b2=A*((A+1)+(A-1)*c-q);a0=(A+1)-(A-1)*c+q;a1=2*((A-1)-(A+1)*c);a2=(A+1)-(A-1)*c-q}
+ return [b0/a0,b1/a0,b2/a0,a1/a0,a2/a0]}
+function bqMag(k,f,fs){const w=2*Math.PI*f/fs,c1=Math.cos(w),s1=-Math.sin(w),c2=Math.cos(2*w),s2=-Math.sin(2*w);
+ const nr=k[0]+k[1]*c1+k[2]*c2,ni=k[1]*s1+k[2]*s2,dr=1+k[3]*c1+k[4]*c2,di=k[3]*s1+k[4]*s2;return Math.sqrt((nr*nr+ni*ni)/(dr*dr+di*di))}
+/* Yeh & Smith (DAFx 2006) analytic FMV tone stack. R1 treble pot, R2 bass pot, R3 mid pot, R4 slope. */
+function fmvAnalog(p,t,m,l){const{R1,R2,R3,R4,C1,C2,C3}=p;
+ const b1=t*C1*R1+m*C3*R3+l*(C1*R2+C2*R2)+(C1*R3+C2*R3);
+ const b2=t*(C1*C2*R1*R4+C1*C3*R1*R4)-m*m*(C1*C3*R3*R3+C2*C3*R3*R3)+m*(C1*C3*R1*R3+C1*C3*R3*R3+C2*C3*R3*R3)+l*(C1*C2*R1*R2+C1*C2*R2*R4+C1*C3*R2*R4)+l*m*(C1*C3*R2*R3+C2*C3*R2*R3)+(C1*C2*R1*R3+C1*C2*R3*R4+C1*C3*R3*R4);
+ const b3=l*m*(C1*C2*C3*R1*R2*R3+C1*C2*C3*R2*R3*R4)-m*m*(C1*C2*C3*R1*R3*R3+C1*C2*C3*R3*R3*R4)+m*(C1*C2*C3*R1*R3*R3+C1*C2*C3*R3*R3*R4)+t*C1*C2*C3*R1*R3*R4-t*m*C1*C2*C3*R1*R3*R4+t*l*C1*C2*C3*R1*R2*R4;
+ const a1=(C1*R1+C1*R3+C2*R3+C2*R4+C3*R4)+m*C3*R3+l*(C1*R2+C2*R2);
+ const a2=m*(C1*C3*R1*R3-C2*C3*R3*R4+C1*C3*R3*R3+C2*C3*R3*R3)+l*m*(C1*C3*R2*R3+C2*C3*R2*R3)-m*m*(C1*C3*R3*R3+C2*C3*R3*R3)+l*(C1*C2*R2*R4+C1*C2*R1*R2+C1*C3*R2*R4+C2*C3*R2*R4)+(C1*C2*R1*R4+C1*C3*R1*R4+C1*C2*R3*R4+C1*C2*R1*R3+C1*C3*R3*R4+C2*C3*R3*R4);
+ const a3=l*m*(C1*C2*C3*R1*R2*R3+C1*C2*C3*R2*R3*R4)-m*m*(C1*C2*C3*R1*R3*R3+C1*C2*C3*R3*R3*R4)+m*(C1*C2*C3*R3*R3*R4+C1*C2*C3*R1*R3*R3-C1*C2*C3*R1*R3*R4)+l*C1*C2*C3*R1*R2*R4+C1*C2*C3*R1*R3*R4;
+ return{b:[0,b1,b2,b3],a:[1,a1,a2,a3]}}
+function fmvMag(an,f){const w=2*Math.PI*f,[,b1,b2,b3]=an.b,[,a1,a2,a3]=an.a;
+ const nr=-b2*w*w,ni=b1*w-b3*w*w*w,dr=1-a2*w*w,di=a1*w-a3*w*w*w;return Math.sqrt((nr*nr+ni*ni)/(dr*dr+di*di))}
+function bilin3(b,a,fs){const c=2*fs,P=[[1,3,3,1],[1,1,-1,-1],[1,-1,-1,1],[1,-3,3,-1]],B=[0,0,0,0],A=[0,0,0,0];
+ for(let k=0;k<4;k++){const ck=Math.pow(c,k);for(let i=0;i<4;i++){B[i]+=b[k]*ck*P[k][i];A[i]+=a[k]*ck*P[k][i]}}
+ const n=A[0];return{B:B.map(v=>v/n),A:A.map(v=>v/n)}}
+function potLog(x){return Math.exp((x-1)*3.4)}
+function midPos(T,mid){mid=mid??0.5;return mid<0.5?Math.max(0.01,T.mid*mid/0.5):T.mid+(1-T.mid)*(mid-0.5)/0.5}
+function powerEQ(presence,depth,fs){return[rbj('hs',3500,fs,0.707,((presence??0.5)-0.5)*16),rbj('peak',90,fs,0.8,((depth??0.5)-0.5)*16)]}
+function toneDesign(M,low,high,fs,mid){const T=M.tone;
+ if(T.type==='fmv'){const an=fmvAnalog(T,high,midPos(T,mid),potLog(low)),d=bilin3(an.b,an.a,fs),ref=fmvMag(fmvAnalog(T,0.5,T.mid,potLog(0.5)),700);return{kind:'fmv',an,B:d.B,A:d.A,makeup:1/ref}}
+ const spec=[['ls',T.lowF,0.707,(low-0.5)*24],['peak',T.midF,T.midQ,T.midDb+((mid??0.5)-0.5)*24],['hs',T.highF,0.707,(high-0.5)*24],...(T.extra||[])];
+ return{kind:'active',spec,bands:spec.map(b=>rbj(b[0],b[1],fs,b[2],b[3])),makeup:T.makeup||1}}
+function tri(x){return x>0?Math.tanh(x):-1.5*(1-Math.exp(x/1.5))}
+function jf(v){if(v<=-1)return 0;if(v<0)return(1+v)*(1+v);return 1+0.6*Math.tanh(v/0.3)}
+function cfol(x){return x>0?x/Math.pow(1+Math.pow(x/0.9,4),0.25):-2.2*Math.tanh(-x/2.2)}
+function activeStages(key,mod){return MODELS[key].stages.filter(d=>!(d.hot&&mod<2))}
+</script>
+
+<script id="worklet" type="text/plain">
+class BQ{constructor(k){this.z1=0;this.z2=0;this.set(k)}set(k){this.b0=k[0];this.b1=k[1];this.b2=k[2];this.a1=k[3];this.a2=k[4]}
+ run(x){const y=this.b0*x+this.z1;this.z1=this.b1*x-this.a1*y+this.z2;this.z2=this.b2*x-this.a2*y;return y}}
+class IIR3{constructor(){this.z=[0,0,0];this.B=[1,0,0,0];this.A=[1,0,0,0]}set(B,A){this.B=B;this.A=A}
+ run(x){const B=this.B,A=this.A,z=this.z,y=B[0]*x+z[0];z[0]=B[1]*x-A[1]*y+z[1];z[1]=B[2]*x-A[2]*y+z[2];z[2]=B[3]*x-A[3]*y;return y}}
+/* One complete amp head: 4x-oversampled preamp, tone stack, power amp, cabinet. */
+class AmpHead{
+ constructor(fs){this.fs=fs;this.OS=4;this.fo=fs*this.OS;
+  const qs=[0.5098,0.6013,0.9000,2.5629],fc=0.45*fs;
+  this.up=qs.map(q=>new BQ(rbj('lp',fc,this.fo,q)));this.dn=qs.map(q=>new BQ(rbj('lp',fc,this.fo,q)));
+  this.p={model:'marshall',mod:0,mic:0,drive:0.6,low:0.5,mid:0.5,high:0.55,presence:0.5,depth:0.5,level:0.5,on:true,mix:0.75,pan:0,phase:false};
+  this.peq=[new BQ([1,0,0,0,0]),new BQ([1,0,0,0,0])];this.mic=-1;this.build()}
+ set(m){const rb=('model'in m&&m.model!==this.p.model)||('mod'in m&&m.mod!==this.p.mod);Object.assign(this.p,m);rb?this.build():this.knobs()}
+ build(){const M=MODELS[this.p.model],mm=[1,2.2,2.2][this.p.mod],fo=this.fo;this.M=M;this.st=[];
+  for(const d of activeStages(this.p.model,this.p.mod)){const s={k:d.k,pk:0};
+   if(d.k==='tri'||d.k==='jfet'){s.g=d.g*(d.mod?mm:1);s.b=d.b;s.hpA=1/(1+2*Math.PI*d.hp/fo);s.hpX=0;s.hpY=0;s.lpB=1-Math.exp(-2*Math.PI*d.lp/fo);s.lpY=0;
+    s.sh=d.shF?new BQ(rbj('ls',d.shF,fo,0.707,d.shDb)):null;if(d.k==='tri')s.o=tri(d.b);else{s.o=jf(d.b);s.n=1/(2*(1+d.b))}}
+   this.st.push(s)}
+  this.bright=M.bright?new BQ([1,0,0,0,0]):null;this.ts=new IIR3();
+  this.act=M.tone.type==='active'?[0,0,0,0].map(()=>new BQ([1,0,0,0,0])):null;
+  this.pw=M.power;this.sagEnv=0;this.sagA=1-Math.exp(-1/(0.004*fo));this.sagR=1-Math.exp(-1/(0.15*fo));
+  this.dcA=1/(1+2*Math.PI*15/fo);this.dcX=0;this.dcY=0;
+  this.post=M.power.post.map(b=>new BQ(rbj(b[0],b[1],fo,b[2],b[3])));this.knobs()}
+ knobs(){const p=this.p,M=this.M;this.driveG=0.008*Math.pow(10,2.1*p.drive);
+  if(this.bright)this.bright.set(rbj('hs',M.bright[0],this.fo,0.707,M.bright[1]*Math.pow(1-p.drive,1.3)));
+  const T=toneDesign(M,p.low,p.high,this.fo,p.mid);powerEQ(p.presence,p.depth,this.fo).forEach((k,i)=>this.peq[i].set(k));if(T.kind==='fmv')this.ts.set(T.B,T.A);else T.bands.forEach((k,i)=>this.act[i].set(k));this.tm=T.makeup;
+  if(this.mic!==p.mic){this.mic=p.mic;this.cab=CABS[p.mic].f.map(b=>new BQ(rbj(b[0],b[1],this.fs,b[2],b[3])))}
+  this.outG=Math.pow(10,(p.level*36-24)/20)*M.trim}
+ chain(u){let x=u;const st=this.st;
+  for(let i=0;i<st.length;i++){const s=st[i];
+   if(s.k==='drive'){x*=this.driveG;if(this.bright)x=this.bright.run(x);continue}
+   if(s.k==='cf'){x=cfol(x);const a=x<0?-x:x;if(a>s.pk)s.pk=a;continue}
+   const h=s.hpA*(s.hpY+x-s.hpX);s.hpX=x;s.hpY=h;x=h;
+   if(s.sh)x=s.sh.run(x);x*=s.g;
+   x=s.k==='jfet'?-(jf(x+s.b)-s.o)*s.n:-(tri(x+s.b)-s.o);
+   s.lpY+=(x-s.lpY)*s.lpB;x=s.lpY;const a=x<0?-x:x;if(a>s.pk)s.pk=a}
+  if(this.act){for(let i=0;i<this.act.length;i++)x=this.act[i].run(x)}else x=this.ts.run(x);
+  x*=this.tm*this.pw.g;
+  const a=x<0?-x:x;this.sagEnv+=(a-this.sagEnv)*(a>this.sagEnv?this.sagA:this.sagR);x/=(1+this.pw.sag*this.sagEnv);
+  x=this.pw.kind==='ss'?x/Math.pow(1+Math.pow(Math.abs(x),5),0.2):Math.tanh(x);
+  const d=this.dcA*(this.dcY+x-this.dcX);this.dcX=x;this.dcY=d;x=d;
+  x=this.peq[1].run(this.peq[0].run(x));
+  for(let i=0;i<this.post.length;i++)x=this.post[i].run(x);return x}
+ tick(x){const OS=this.OS;let w=0;
+  for(let k=0;k<OS;k++){let u=k===0?x*OS:0;for(let j=0;j<4;j++)u=this.up[j].run(u);let v=this.chain(u);for(let j=0;j<4;j++)v=this.dn[j].run(v);w=v}
+  let y=w;for(let j=0;j<this.cab.length;j++)y=this.cab[j].run(y);y*=this.outG;
+  if(!(y===y)){y=0;this.build()}return y}
+ peaks(){const pk=[];for(const s of this.st)if(s.k!=='drive'){pk.push(s.pk);s.pk=0}return pk}}
+/* Fader: 0.75 = 0 dB, range about -30 to +10 dB */
+function faderGain(m){return m<=0.001?0:Math.pow(10,(m-0.75)*2)}
+/* The rig: up to 4 heads in parallel with their own noise gates, shared input trim and standby, mixed to stereo. */
+class GTAmp extends AudioWorkletProcessor{
+ constructor(){super();this.fs=sampleRate;this.heads=[new AmpHead(this.fs)];this.g={input:0,bypass:false};this.view=0;
+  this.gl=[0,0,0,0];this.gr=[0,0,0,0];this.genv=0;this.gg=[1,1,1,1];this.cnt=0;this.sm=1-Math.exp(-1/(0.02*this.fs));
+  this.port.onmessage=e=>{const m=e.data;
+   if(m.t==='head'){while(this.heads.length<=m.i&&this.heads.length<4)this.heads.push(new AmpHead(this.fs));if(this.heads[m.i])this.heads[m.i].set(m.p)}
+   else if(m.t==='remove'){if(this.heads.length>1)this.heads.splice(m.i,1);this.gl.splice(m.i,1);this.gl.push(0);this.gr.splice(m.i,1);this.gr.push(0);this.gg.splice(m.i,1);this.gg.push(1)}
+   else if(m.t==='count'){this.heads.length=Math.min(Math.max(1,m.n),this.heads.length)}
+   else if(m.t==='global')Object.assign(this.g,m.p);
+   else if(m.t==='view')this.view=m.i}}
+ process(inputs,outputs){const out=outputs[0],n=out[0].length,ins=inputs[0],g=this.g,H=this.heads,nh=H.length;
+  const L=out[0],R=out[1]||out[0];
+  let non=0;for(const h of H)if(h.p.on)non++;
+  const comp=1/Math.sqrt(Math.max(1,non)),tl=[],tr=[];
+  for(let h=0;h<nh;h++){const p=H[h].p,gn=p.on?faderGain(p.mix)*(p.phase?-1:1)*comp:0,a=(p.pan+1)*Math.PI/4;tl[h]=gn*Math.cos(a)*Math.SQRT2;tr[h]=gn*Math.sin(a)*Math.SQRT2}
+  const inG=Math.pow(10,g.input/20),sm=this.sm,thr=[],gon=[];
+  // GATE knob: fully down = off, otherwise the threshold rises from -80 dB to -30 dB
+  for(let h=0;h<nh;h++){const gv=H[h].p.gate??0.44;gon[h]=gv>0.005;thr[h]=Math.pow(10,(-80+50*gv)/20)}
+  for(let i=0;i<n;i++){let x=0;if(ins&&ins.length){for(let c=0;c<ins.length;c++)x+=ins[c][i];x/=ins.length}
+   if(g.bypass){L[i]=x;R[i]=x;continue}
+   x*=inG;const ax=x<0?-x:x;this.genv=Math.max(ax,this.genv*0.9995);
+   let l=0,r=0;
+   for(let h=0;h<nh;h++){this.gl[h]+=(tl[h]-this.gl[h])*sm;this.gr[h]+=(tr[h]-this.gr[h])*sm;
+    if(this.gl[h]===0&&this.gr[h]===0&&tl[h]===0)continue;let xg=x;
+    if(gon[h]){const tgt=this.genv>thr[h]?1:0;this.gg[h]+=(tgt-this.gg[h])*(tgt>this.gg[h]?0.05:0.0006);xg=x*this.gg[h]}else this.gg[h]=1;
+    const y=H[h].tick(xg);l+=y*this.gl[h];r+=y*this.gr[h]}
+   L[i]=l;if(R!==L)R[i]=r}
+  this.cnt+=n;if(this.cnt>=2048){this.cnt=0;const v=H[Math.min(this.view,nh-1)];this.port.postMessage({pk:v.peaks()})}
+  return true}}
+if(typeof registerProcessor!=='undefined')registerProcessor('gtamp',GTAmp);
+</script>
+
+<script>
+{
+const DEF={level:0.5,low:0.5,mid:0.5,high:0.55,presence:0.5,depth:0.5,drive:0.6,gate:0.44};
+let state=Object.assign({model:0,mod:0,mic:0,input:0,bypass:false,src:'demo'},DEF);
+const $=id=>document.getElementById(id);
+const clamp=v=>Math.max(0,Math.min(1,v));
+let ctx=null,node=null,an=null,srcNode=null,playing=false,demoBuf=null,fileBuf=null,fileName='',stageEls=[],lampV=[];
+
+/* ---------- Pedal controls ---------- */
+const KN=[['drive','DRIVE'],['low','LOW'],['mid','MID'],['high','HIGH'],['presence','PRES'],['depth','DEPTH'],['level','LEVEL'],['gate','GATE']];
+$('knobs').innerHTML=KN.map(([k,l])=>`<div class="kw"><div class="knob" id="k-${k}" role="slider" tabindex="0" aria-label="${l}" aria-valuemin="0" aria-valuemax="10"><span class="ticks"></span><div class="cap"><i></i></div></div><b>${l}</b><small id="v-${k}"></small></div>`).join('');
+const AMP_NAMES=['Marshall','Mesa','Randall','Vox','Orange','Peavey','Fender'];
+const ANG={model:[-120,-80,-40,0,40,80,120],mod:[-55,0,55],mic:[-55,0,55]};
+const DIALW={model:236,mod:200,mic:200},DIALH=128,KNOB_B=18,DOT_R=43,LBL_GAP=11;
+const TG=[['model','AMP',AMP_NAMES],['mod','MOD',['Normal','Hi-Gain','Hot-Wired']],['mic','MIC',['Classic','Center','Off-axis']]];
+// lights sit evenly on a circle round the knob; each name sits just outside its light, anchored radially
+const optPos=(k,i)=>{const a=ANG[k][i]*Math.PI/180,sn=Math.sin(a),cs=Math.cos(a),W=DIALW[k],cx=W/2,cy=DIALH-KNOB_B-31;
+ return {dot:`style="left:${(cx+DOT_R*sn).toFixed(1)}px;top:${(cy-DOT_R*cs).toFixed(1)}px"`,
+  lbl:`style="left:${(7+LBL_GAP*sn).toFixed(1)}px;top:${(7-LBL_GAP*cs).toFixed(1)}px;transform:translate(${(-50+50*sn).toFixed(1)}%,${(-50-50*cs).toFixed(1)}%)"`}};
+$('toggles').innerHTML=TG.map(([k,l,o])=>`<div class="tg" style="width:${DIALW[k]}px"><div class="dial opts" style="width:${DIALW[k]}px" role="radiogroup" aria-label="${l}">${o.map((t,i)=>{const p=optPos(k,i);return `<button role="radio" ${p.dot} data-k="${k}" data-v="${i}" aria-label="${t}"><span ${p.lbl}>${t}</span></button>`}).join('')}<button class="sel" id="s-${k}" aria-label="Turn the ${l} selector"><span class="cap" id="l-${k}"><i></i></span></button></div><b>${l}</b></div>`).join('');
+
+function drawKnob(k){const v=state[k],el=$('k-'+k);el.querySelector('.cap').style.transform=`rotate(${-135+270*v}deg)`;el.setAttribute('aria-valuenow',(v*10).toFixed(1));$('v-'+k).textContent=k==='gate'&&v<=0.005?'OFF':(v*10).toFixed(1)}
+function drawToggles(){document.querySelectorAll('.redled i').forEach((e,i)=>e.classList.toggle('on',i===state.model));for(const[k]of TG){$('l-'+k).style.transform=`rotate(${ANG[k][state[k]]}deg)`;document.querySelectorAll(`.opts button[data-k=${k}]`).forEach(b=>b.setAttribute('aria-checked',+b.dataset.v===state[k]))}}
+/* ---------- Rig: up to 4 heads in parallel. The amp above edits the selected head. ---------- */
+const HEAD_KEYS=['model','mod','mic','drive','low','mid','high','presence','depth','level','gate'],GLOBAL_KEYS=['input','bypass'];
+const MIX_DEF={on:true,mix:0.75,pan:0,phase:false},MAX_HEADS=4;
+// head colours: Head 1 red, Head 2 blue, Head 3 purple, Head 4 dark red. The edited head lights the amp in its colour.
+const HEAD_COLORS=[{name:'Red',g1:'#ff1f3d',g2:'#9a0820',g3:'#2a020a',gs:'#ffd0d8',card:'#ff2a3a',dark:'#8a0016'},
+ {name:'Blue',g1:'#2a78ff',g2:'#0a2d8c',g3:'#020a26',gs:'#d2e2ff',card:'#3d8bff',dark:'#0b2a7a'},
+ {name:'Purple',g1:'#a646ff',g2:'#45108a',g3:'#110320',gs:'#ecd6ff',card:'#a95cff',dark:'#3d0d78'},
+ {name:'Dark red',g1:'#7c0313',g2:'#330008',g3:'#0d0002',gs:'#c9707c',card:'#a10e22',dark:'#3a0109'}];
+function applyHeadColour(){const c=HEAD_COLORS[active]||HEAD_COLORS[0],gr=document.querySelector('.grille');if(!gr)return;['g1','g2','g3','gs'].forEach(k=>gr.style.setProperty('--'+k,c[k]))}
+let heads=[],active=0;
+function headSnapshot(){const h={};HEAD_KEYS.forEach(k=>h[k]=state[k]);return h}
+function headMsg(h){const p={};HEAD_KEYS.forEach(k=>p[k]=k==='model'?MODEL_KEYS[h.model]:h[k]);['on','mix','pan','phase'].forEach(k=>p[k]=h[k]);return p}
+function post(m){if(node)node.port.postMessage(m)}
+function send(o){const hp={},gp={};let hh=false,gg=false;
+ for(const k in o){if(HEAD_KEYS.includes(k)){hp[k]=o[k];if(heads[active])heads[active][k]=state[k];hh=true}else if(GLOBAL_KEYS.includes(k)){gp[k]=o[k];gg=true}}
+ if(hh)post({t:'head',i:active,p:hp});if(gg)post({t:'global',p:gp});
+ if('model'in o||'mod'in o)renderRig()}
+function syncAll(){post({t:'count',n:heads.length});heads.forEach((h,i)=>post({t:'head',i,p:headMsg(h)}));post({t:'global',p:{input:state.input,bypass:state.bypass}});post({t:'view',i:active})}
+function setKnob(k,v){state[k]=clamp(v);drawKnob(k);send({[k]:state[k]});if(['low','mid','high','presence','depth'].includes(k))drawEQ()}
+for(const[k]of KN){const el=$('k-'+k);let sy=0,sv=0;
+ el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);sy=e.clientY;sv=state[k];el.focus()});
+ el.addEventListener('pointermove',e=>{if(el.hasPointerCapture(e.pointerId))setKnob(k,sv+(sy-e.clientY)/(e.shiftKey?700:200))});
+ el.addEventListener('wheel',e=>{e.preventDefault();setKnob(k,state[k]-Math.sign(e.deltaY)*0.02)},{passive:false});
+ el.addEventListener('dblclick',()=>setKnob(k,DEF[k]));
+ el.addEventListener('keydown',e=>{const d={ArrowUp:.02,ArrowRight:.02,ArrowDown:-.02,ArrowLeft:-.02,PageUp:.1,PageDown:-.1}[e.key];
+  if(d!==undefined){e.preventDefault();setKnob(k,state[k]+d)}else if(e.key==='Home')setKnob(k,0);else if(e.key==='End')setKnob(k,1)})}
+function setToggle(k,v){state[k]=v;drawToggles();const m={};m[k]=k==='model'?MODEL_KEYS[v]:v;send(m);if(k!=='mic')renderChain();drawEQ()}
+document.querySelectorAll('.opts button[data-v]').forEach(b=>b.addEventListener('click',()=>setToggle(b.dataset.k,+b.dataset.v)));
+for(const[k,,o]of TG)$('s-'+k).addEventListener('click',()=>setToggle(k,(state[k]+1)%o.length));
+function setBypass(b){state.bypass=b;$('led').classList.toggle('on',!b);$('stomp').setAttribute('aria-pressed',String(!b));send({bypass:b})}
+$('stomp').addEventListener('click',()=>setBypass(!state.bypass));
+
+/* ---------- Wear and tear: seeded scratches, scuffs and dings ---------- */
+(function wear(){let sd=7;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,P=[];
+ const scratch=(W,H,n,col,len)=>{for(let i=0;i<n;i++){const x=r()*W,y=r()*H,a=(r()-.5)*1.2+(r()<.5?0:Math.PI),l=len*(.3+r()),c=(r()-.5)*l*.3;
+  const x2=x+Math.cos(a)*l,y2=y+Math.sin(a)*l*.35;P.push(`<path d="M${x.toFixed(1)} ${y.toFixed(1)} Q${((x+x2)/2+c).toFixed(1)} ${((y+y2)/2+c*.3).toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="${col(r())}" stroke-width="${(.4+r()*1.2).toFixed(2)}" fill="none" vector-effect="non-scaling-stroke" stroke-linecap="round"/>`)}};
+ scratch(1000,200,70,v=>`rgba(220,224,228,${(.08+v*.22).toFixed(2)})`,90);
+ scratch(1000,200,30,v=>`rgba(0,0,0,${(.3+v*.4).toFixed(2)})`,60);
+ for(let i=0;i<9;i++)P.push(`<ellipse cx="${(r()*1000).toFixed(0)}" cy="${(r()*200).toFixed(0)}" rx="${(2+r()*5).toFixed(1)}" ry="${(1+r()*3).toFixed(1)}" fill="rgba(160,165,170,.18)"/>`);
+ $('panelScr').innerHTML=P.join('');P.length=0;
+ scratch(1000,260,90,v=>`rgba(255,255,255,${(.25+v*.5).toFixed(2)})`,110);
+ scratch(1000,260,40,v=>`rgba(20,20,20,${(.25+v*.4).toFixed(2)})`,80);
+ for(let i=0;i<6;i++){const x=(r()*1000).toFixed(0),y=(r()*260).toFixed(0),rx=(10+r()*20).toFixed(0);P.push(`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${(rx*.6).toFixed(0)}" fill="rgba(0,0,0,.18)"/><ellipse cx="${x-3}" cy="${y-3}" rx="${rx*.7}" ry="${(rx*.4).toFixed(0)}" fill="rgba(255,255,255,.12)"/>`)}
+ $('treadScr').innerHTML=P.join('');P.length=0;
+ scratch(1000,500,90,v=>`rgba(200,185,160,${(.06+v*.16).toFixed(2)})`,70);
+ for(let i=0;i<14;i++){const x=r()<.5?r()*60:940+r()*60,y=r()*500;P.push(`<ellipse cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" rx="${(8+r()*26).toFixed(0)}" ry="${(3+r()*9).toFixed(0)}" fill="rgba(150,150,150,${(.05+r()*.1).toFixed(2)})"/>`)}
+ $('tolexScr').innerHTML=P.join('')})();
+
+/* ---------- Circuit chain panel ---------- */
+function renderChain(){const key=MODEL_KEYS[state.model],M=MODELS[key];
+ $('chainTitle').textContent=M.name;
+ $('mdesc').innerHTML=`<b>${M.tag}.</b> ${M.topo} <b>Voicing:</b> ${M.sound}`;
+ const act=activeStages(key,state.mod);stageEls=[];
+ const rows=M.stages.map(d=>{const on=act.includes(d);const lamp=d.k!=='drive';return`<div class="st${on?'':' off'}"><span class="lamp"${lamp&&on?' data-m':''}></span><div><b>${d.n}</b><span>${d.k==='tri'||d.k==='jfet'?`Gain ${(d.g*(d.mod?[1,2.2,2.2][state.mod]:1)).toFixed(1)} · bias ${d.b} · `:''}${d.note}</span></div></div>`});
+ rows.push(`<div class="st"><span class="lamp" style="background:#2a3a40"></span><div><b>Tone</b><span>${M.tone.label}</span></div></div>`);
+ rows.push(`<div class="st"><span class="lamp" style="background:#2a3a40"></span><div><b>Power amp</b><span>${M.power.label}</span></div></div>`);
+ $('chain').innerHTML=rows.join('');stageEls=[...$('chain').querySelectorAll('.lamp[data-m]')];lampV=stageEls.map(()=>0)}
+function showLamps(pk){pk.forEach((v,i)=>{lampV[i]=Math.max(v,lampV[i]*0.8);const el=stageEls[i];if(!el)return;const g=Math.min(1,lampV[i]/1.1);
+ el.style.background=`rgb(${58+197*g|0},${36+118*g|0},${20+40*g|0})`;el.style.boxShadow=g>0.15?`0 0 ${4+14*g}px ${g*4}px rgba(255,154,60,${g*0.8})`:'none'})}
+
+/* ---------- How it works columns ---------- */
+$('cols').innerHTML=MODEL_KEYS.map(k=>{const M=MODELS[k];return`<div class="card"><h3>${M.name.replace('-style','')}</h3><span class="tag">${M.tag}</span><p>${M.topo} ${M.sound}</p><ul>${M.stages.map(d=>`<li><b>${d.n}</b>: ${d.note}</li>`).join('')}<li><b>Tone</b>: ${M.tone.label}</li><li><b>Power</b>: ${M.power.label}</li></ul></div>`}).join('');
+
+/* ---------- EQ plot ---------- */
+const eq=$('eq');
+function drawEQ(){const W=eq.clientWidth,H=eq.clientHeight,dpr=devicePixelRatio||1;eq.width=W*dpr;eq.height=H*dpr;const g=eq.getContext('2d');g.scale(dpr,dpr);
+ const M=MODELS[MODEL_KEYS[state.model]],fs=48000,T=toneDesign(M,state.low,state.high,fs,state.mid),peq=powerEQ(state.presence,state.depth,fs),cab=CABS[state.mic].f.map(b=>rbj(b[0],b[1],fs,b[2],b[3]));
+ const f0=30,f1=12000,lo=-36,hi=12,X=f=>Math.log(f/f0)/Math.log(f1/f0)*W,Y=d=>(hi-d)/(hi-lo)*H;
+ g.font='12px Archivo,sans-serif';g.strokeStyle='#22272c';g.fillStyle='#7d858b';g.lineWidth=1;
+ for(const f of[100,1000,10000]){g.beginPath();g.moveTo(X(f),0);g.lineTo(X(f),H);g.stroke();g.fillText(f>=1000?f/1000+'kHz':f+'Hz',X(f)+4,H-6)}
+ for(let d=hi;d>=lo;d-=12){g.beginPath();g.moveTo(0,Y(d));g.lineTo(W,Y(d));g.stroke();if(d>lo)g.fillText(d+' dB',4,Y(d)+13)}
+ const tone=f=>(T.kind==='fmv'?fmvMag(T.an,f)*T.makeup:T.bands.reduce((m,k)=>m*bqMag(k,f,fs),1))*peq.reduce((m,k)=>m*bqMag(k,f,fs),1);
+ const curve=(fn,col,w)=>{g.beginPath();for(let i=0;i<=W;i+=2){const f=f0*Math.pow(f1/f0,i/W),d=20*Math.log10(Math.max(1e-6,fn(f)));i?g.lineTo(i,Y(d)):g.moveTo(i,Y(d))}g.strokeStyle=col;g.lineWidth=w;g.stroke();return Y(20*Math.log10(fn(f1*0.8)))};
+ const y1=curve(tone,'#7fb8ad',1.5),y2=curve(f=>tone(f)*cab.reduce((m,k)=>m*bqMag(k,f,fs),1),'#ffb347',2.5);
+ g.fillStyle='#7fb8ad';g.textAlign='right';g.fillText((T.kind==='fmv'?'Tone stack':'Active EQ')+' + presence/depth',W-6,Math.max(14,Math.min(H-20,y1-6)));
+ g.fillStyle='#ffb347';g.fillText('+ cab, '+CABS[state.mic].name+' mic',W-6,Math.max(28,Math.min(H-24,y2+16)));g.textAlign='left'}
+const eqRO=new ResizeObserver(drawEQ);eqRO.observe(eq);
+
+/* ---------- Scope + meter ---------- */
+const sc=$('scope');let td=null;
+function drawScope(){const W=sc.clientWidth,H=sc.clientHeight,dpr=devicePixelRatio||1;if(sc.width!==W*dpr){sc.width=W*dpr;sc.height=H*dpr}
+ const g=sc.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);g.strokeStyle='#22272c';g.beginPath();g.moveTo(0,H/2);g.lineTo(W,H/2);g.stroke();
+ if(!an||!playing){g.fillStyle='#7d858b';g.font='14px Archivo,sans-serif';g.fillText('Press Play to see the output',14,24);$('meter').style.width='0';$('vents').style.setProperty('--g','.35');return}
+ if(!td)td=new Float32Array(an.fftSize);an.getFloatTimeDomainData(td);
+ let s=0;for(let i=1;i<td.length/2;i++)if(td[i-1]<0&&td[i]>=0){s=i;break}
+ const N=Math.min(td.length-s,900);g.beginPath();for(let i=0;i<N;i++){const x=i/N*W,y=H/2-td[s+i]*H*0.45;i?g.lineTo(x,y):g.moveTo(x,y)}g.strokeStyle='#ffb347';g.lineWidth=2;g.stroke();
+ let r=0;for(const v of td)r+=v*v;r=Math.sqrt(r/td.length);const f=Math.min(1,Math.max(0,(20*Math.log10(r+1e-9)+48)/48));$('meter').style.width=f*100+'%';$('vents').style.setProperty('--g',(state.bypass?.3:.35+.65*f).toFixed(2))}
+const scRO=new ResizeObserver(drawScope);scRO.observe(sc);
+(function loop(){if(playing)drawScope();requestAnimationFrame(loop)})();
+
+/* ---------- Demo DI riff: Karplus-Strong plucked power chords ---------- */
+function makeDemo(sr){const eighth=0.2,bars=[
+ [[40,1,1],[40,1,1],[40,1,1],[43,1,0],[40,1,1],[40,1,1],[45,1,0],[46,1,0]],
+ [[40,1,1],[40,1,1],[40,1,1],[43,1,0],[42,2,0],null,[40,1,1],[40,1,1]],
+ [[40,1,1],[40,1,1],[40,1,1],[43,1,0],[40,1,1],[40,1,1],[45,1,0],[46,1,0]],
+ [[40,8,0],null,null,null,null,null,null,null]];
+ const len=Math.ceil(bars.length*8*eighth*sr),out=new Float32Array(len);let seed=12345;const rnd=()=>(seed=(seed*1103515245+12345)&0x7fffffff)/0x7fffffff*2-1;
+ const pluck=(midi,t0,dur,pm,str)=>{const f=440*Math.pow(2,(midi-69)/12),N=Math.round(sr/f),buf=new Float32Array(N);let lp=0;
+  for(let i=0;i<N;i++){lp+=(rnd()-lp)*(pm?0.35:0.7);buf[i]=lp}
+  const decay=pm?0.982:0.9965,start=Math.floor((t0+str*0.007)*sr),L=Math.floor(dur*sr);let idx=0;
+  for(let n=0;n<L&&start+n<len;n++){const a=buf[idx],b=buf[(idx+1)%N];buf[idx]=decay*0.5*(a+b);idx=(idx+1)%N;
+   const env=n>L-400?(L-n)/400:1;out[start+n]+=a*env*(pm?1.3:1)}};
+ bars.forEach((bar,bi)=>bar.forEach((ev,ei)=>{if(!ev)return;const[r,l,pm]=ev,t=(bi*8+ei)*eighth,d=pm?eighth*0.95:l*eighth;[0,7,12].forEach((iv,s)=>pluck(r+iv,t,d,pm,s))}));
+ let pk=0;for(const v of out)pk=Math.max(pk,Math.abs(v));for(let i=0;i<len;i++)out[i]*=0.4/pk;
+ const ab=new AudioBuffer({length:len,sampleRate:sr,numberOfChannels:1});ab.copyToChannel(out,0);return ab}
+
+/* ---------- Audio engine ---------- */
+async function ensureCtx(){if(ctx)return;ctx=new AudioContext({latencyHint:'interactive'});
+ const src=$('shared').textContent+'\n'+$('worklet').textContent;
+ const url=URL.createObjectURL(new Blob([src],{type:'application/javascript'}));await ctx.audioWorklet.addModule(url);
+ node=new AudioWorkletNode(ctx,'gtamp',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2]});
+ node.port.onmessage=e=>{if(e.data.pk)showLamps(e.data.pk)};
+ const lim=new DynamicsCompressorNode(ctx,{threshold:-3,knee:0,ratio:20,attack:0.001,release:0.08});
+ an=new AnalyserNode(ctx,{fftSize:2048});node.connect(lim).connect(an).connect(ctx.destination);
+ syncAll()}
+function stopSrc(){if(srcNode){try{srcNode.stop()}catch(e){}srcNode.disconnect();srcNode=null}}
+function startSrc(){stopSrc();const buf=state.src==='file'&&fileBuf?fileBuf:(demoBuf||(demoBuf=makeDemo(ctx.sampleRate)));
+ srcNode=new AudioBufferSourceNode(ctx,{buffer:buf,loop:true});srcNode.connect(node);srcNode.start()}
+async function play(){try{await ensureCtx();await ctx.resume();startSrc();playing=true;$('play').textContent='Stop'}
+ catch(e){$('srcNote').textContent='Audio could not start in this browser: '+e.message}}
+function stop(){stopSrc();playing=false;$('play').textContent='Play';drawScope();showLamps(lampV.map(()=>0))}
+$('play').addEventListener('click',()=>playing?stop():play());
+$('srcDemo').addEventListener('click',()=>{state.src='demo';$('srcDemo').setAttribute('aria-pressed','true');if(playing)startSrc()});
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
+ try{await ensureCtx();fileBuf=await ctx.decodeAudioData(await f.arrayBuffer());fileName=f.name;state.src='file';$('srcDemo').setAttribute('aria-pressed','false');
+  $('srcNote').textContent='Looping '+f.name+'. Use a dry, unprocessed DI recording for the most realistic result.';await ctx.resume();startSrc();playing=true;$('play').textContent='Stop'}
+ catch(err){$('srcNote').textContent='That file could not be decoded. Try a WAV or MP3.'}});
+$('input').addEventListener('input',e=>{state.input=+e.target.value;$('inputV').textContent=(state.input>0?'+':'')+state.input+' dB';send({input:state.input})});
+
+/* ---------- Example settings ---------- */
+const PRESETS=[
+ {n:'Plexi crunch',d:'Classic British rhythm: chords break up when you dig in, clean up when you back off.',model:0,mod:0,mic:0,drive:.55,high:.65,low:.45,level:.55,input:0,gate:false},
+ {n:'Edge of breakup',d:'Low drive for blues and roots. Use your guitar volume as the gain control.',model:0,mod:0,mic:2,drive:.3,high:.5,low:.5,level:.62,input:0,gate:false},
+ {n:'80s hair metal lead',d:'Hot British lead with a bright bite. Great for singing bends and pinch harmonics.',model:0,mod:1,mic:1,drive:.75,high:.65,low:.5,mid:.65,presence:.6,level:.5,input:0,gate:true},
+ {n:'Hot-rodded Brit',d:'Four stages into the cathode follower. Tight enough for chugs, loose enough for solos.',model:0,mod:2,mic:0,drive:.65,high:.6,low:.55,level:.5,input:0,gate:true},
+ {n:'Modern chug',d:'Cold-clipper saturation with a thick bottom. Palm mutes thump, chords stay full.',model:1,mod:1,mic:0,drive:.7,high:.55,low:.6,level:.5,input:0,gate:true},
+ {n:'Wall of doom',d:'Five stages, dark mic, heavy sag. Slow, crushing riffs that sustain forever.',model:1,mod:2,mic:2,drive:.85,high:.4,low:.7,depth:.7,presence:.4,level:.48,input:0,gate:true},
+ {n:'Thrash scoop',d:'JFET bite with scooped mids. Fast, percussive downpicking with zero sag.',model:2,mod:2,mic:1,drive:.8,high:.7,low:.7,mid:.35,depth:.65,level:.5,input:0,gate:true},
+ {n:'Tight modern metal',d:'Less bass and a little input boost keep low tunings tight and articulate.',model:2,mod:1,mic:1,drive:.65,high:.65,low:.45,level:.5,input:3,gate:true},
+ {n:'Vox chime',d:'Glassy, bell-like chords that break up sweetly when you dig in. Great for jangle and indie.',model:3,mod:0,mic:1,drive:.45,high:.6,low:.45,level:.58,input:0,gate:false},
+ {n:'Orange stoner fuzz',d:'Thick, woolly midrange grind for doom, stoner and big open chords.',model:4,mod:1,mic:0,drive:.7,high:.45,low:.65,mid:.65,depth:.6,level:.5,input:0,gate:true},
+ {n:'Fender clean sparkle',d:'Big, glassy cleans with deep lows. Add a touch of Drive for country and funk snap.',model:6,mod:0,mic:1,drive:.3,high:.62,low:.55,mid:.4,level:.62,input:0,gate:false},
+ {n:'Blackface edge',d:'Volume cranked into smooth, singing breakup. Classic blues and roots tone.',model:6,mod:1,mic:0,drive:.65,high:.55,low:.5,level:.52,input:0,gate:false},
+ {n:'Peavey metal rhythm',d:'Tight, aggressive high gain. Fast palm mutes stay crisp and punchy.',model:5,mod:1,mic:0,drive:.6,high:.6,low:.55,mid:.45,presence:.6,depth:.6,level:.48,input:0,gate:true}];
+$('presets').innerHTML=PRESETS.map((p,i)=>`<button data-p="${i}" aria-pressed="false"><b>${p.n}</b><span>${p.d}</span><em>${AMP_NAMES[p.model]} · ${['Normal','Hi-Gain','Hot-Wired'][p.mod]} · Drive ${(p.drive*10).toFixed(1)} · High ${(p.high*10).toFixed(1)} · Low ${(p.low*10).toFixed(1)}</em></button>`).join('');
+function applyPreset(i){const p=Object.assign({mid:.5,presence:.5,depth:.5},PRESETS[i]);Object.assign(state,{model:p.model,mod:p.mod,mic:p.mic,drive:p.drive,high:p.high,low:p.low,mid:p.mid,presence:p.presence,depth:p.depth,level:p.level,input:p.input,gate:p.gate?DEF.gate:0});
+ KN.forEach(([k])=>drawKnob(k));drawToggles();renderChain();drawEQ();
+ $('input').value=state.input;$('inputV').textContent=(state.input>0?'+':'')+state.input+' dB';
+ send({model:MODEL_KEYS[p.model],mod:p.mod,mic:p.mic,drive:p.drive,high:p.high,low:p.low,mid:p.mid,presence:p.presence,depth:p.depth,level:p.level,input:p.input,gate:state.gate});
+ document.querySelectorAll('#presets button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.p===i)))}
+document.querySelectorAll('#presets button').forEach(b=>b.addEventListener('click',()=>applyPreset(+b.dataset.p)));
+
+/* ---------- Keep the head's controls on one row: scale the whole amp down on narrower screens ---------- */
+const rigWrap=document.querySelector('.wrap.rig'),ampEl=document.querySelector('.rig .amp');
+function fitAmp(){const cs=getComputedStyle(rigWrap),avail=rigWrap.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+ if(avail>=1640||avail<900){ampEl.style.zoom='';ampEl.style.width=''}else{ampEl.style.width='1640px';ampEl.style.zoom=(avail/1640).toFixed(4)}}
+const fitRO=new ResizeObserver(fitAmp);fitRO.observe(rigWrap);
+
+/* ---------- Rig strip ---------- */
+const MOD_NAMES=['Normal','Hi-Gain','Hot-Wired'];
+const dbText=m=>m<=0.001?'off':((m-0.75)*40>=0?'+':'')+((m-0.75)*40).toFixed(1)+' dB';
+const panText=p=>Math.abs(p)<0.03?'C':(p<0?'L':'R')+Math.round(Math.abs(p)*100);
+function renderRig(){const el=$('heads');if(!el)return;
+ el.innerHTML=heads.map((h,i)=>`<div class="hcard${i===active?' editing':''}${h.on?'':' muted'}" style="--hc:${HEAD_COLORS[i].card};--hd:${HEAD_COLORS[i].dark}">
+  <button class="hsel" data-i="${i}" aria-pressed="${i===active}" aria-label="Edit head ${i+1}"><span class="mini"><i></i></span><b>Head ${i+1}</b><span class="hm">${AMP_NAMES[h.model]} · ${MOD_NAMES[h.mod]}</span>${i===active?'<em>Editing</em>':''}</button>
+  <label class="hrow">Level <input type="range" min="0" max="1" step="0.01" value="${h.mix}" data-i="${i}" data-k="mix" aria-label="Head ${i+1} level"><output>${dbText(h.mix)}</output></label>
+  <label class="hrow">Pan <input type="range" min="-1" max="1" step="0.01" value="${h.pan}" data-i="${i}" data-k="pan" aria-label="Head ${i+1} pan"><output>${panText(h.pan)}</output></label>
+  <div class="hbtns"><button data-i="${i}" data-k="on" aria-pressed="${h.on}">${h.on?'On':'Off'}</button><button data-i="${i}" data-k="phase" aria-pressed="${h.phase}" title="Flip phase">Ø</button>${heads.length>1?`<button data-i="${i}" data-k="remove" aria-label="Remove head ${i+1}">Remove</button>`:''}</div>
+ </div>`).join('')+(heads.length<MAX_HEADS?`<button class="hadd" id="addHead"><span>+</span>Add head<small>Starts as a copy of Head ${active+1}</small></button>`:'');
+ const tg=$('edtag');tg.hidden=heads.length<2;tg.textContent='EDITING HEAD '+(active+1);applyHeadColour();
+ $('rigNote').textContent=heads.length>1?`${heads.filter(h=>h.on).length} of ${heads.length} heads playing in parallel. Editing Head ${active+1}.`:'One head. Add another to blend amps in parallel.'}
+function selectHead(i){if(i===active||!heads[i])return;active=i;HEAD_KEYS.forEach(k=>state[k]=heads[i][k]);
+ KN.forEach(([k])=>drawKnob(k));drawToggles();renderChain();drawEQ();showLamps(lampV.map(()=>0));post({t:'view',i});renderRig()}
+function addHead(){if(heads.length>=MAX_HEADS)return;const h=Object.assign({},heads[active],{on:true,mix:0.75,pan:0,phase:false});heads.push(h);
+ const n=heads.length-1;post({t:'head',i:n,p:headMsg(h)});active=-1;selectHead(n)}
+function removeHead(i){if(heads.length<=1)return;heads.splice(i,1);post({t:'remove',i});const a=Math.min(active>i?active-1:active,heads.length-1);active=-1;selectHead(Math.max(0,a))}
+$('heads').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='addHead')return addHead();const i=+b.dataset.i,k=b.dataset.k;
+ if(b.classList.contains('hsel'))return selectHead(i);
+ if(k==='remove')return removeHead(i);
+ if(k==='on'||k==='phase'){heads[i][k]=!heads[i][k];post({t:'head',i,p:{[k]:heads[i][k]}});renderRig()}});
+$('heads').addEventListener('input',e=>{const t=e.target;if(t.type!=='range')return;const i=+t.dataset.i,k=t.dataset.k;heads[i][k]=+t.value;
+ post({t:'head',i,p:{[k]:heads[i][k]}});t.nextElementSibling.textContent=rowText(heads[i],k)});
+$('heads').addEventListener('dblclick',e=>{const t=e.target;if(t.type!=='range')return;const i=+t.dataset.i,k=t.dataset.k;heads[i][k]=k==='mix'?0.75:0;t.value=heads[i][k];
+ post({t:'head',i,p:{[k]:heads[i][k]}});t.nextElementSibling.textContent=rowText(heads[i],k)});
+function rowText(h,k){return k==='mix'?dbText(h.mix):panText(h.pan)}
+
+/* ---------- Boot ---------- */
+function start(saved){if(saved&&saved.model!==undefined)Object.assign(state,saved,{src:'demo'});
+ if(typeof state.gate!=='number')state.gate=state.gate===false?0:DEF.gate;
+ if(saved&&Array.isArray(saved.heads)&&saved.heads.length){heads=saved.heads.slice(0,MAX_HEADS).map(h=>{const o=Object.assign({},MIX_DEF,h);o.gate=typeof o.gate==='number'?o.gate:(o.gate===false?0:DEF.gate);delete o.gthr;return o});active=Math.min(saved.active|0,heads.length-1);HEAD_KEYS.forEach(k=>state[k]=heads[active][k])}
+ else heads=[Object.assign(headSnapshot(),MIX_DEF)];
+ renderRig();
+ KN.forEach(([k])=>drawKnob(k));drawToggles();renderChain();setBypass(state.bypass);
+ $('input').value=state.input;$('inputV').textContent=(state.input>0?'+':'')+state.input+' dB';drawEQ();drawScope()}
+window.claude?.hot?.snapshot?.(()=>{const{src,...s}=state;return Object.assign(s,{heads,active})});
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
