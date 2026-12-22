@@ -1,0 +1,22 @@
+KRANKED AMP FOR WINDOWS - INSTALLING
+
+This zip holds:
+  Tri-Circuit GT.vst3   the plugin (a folder - always copy the whole folder)
+  Tri-Circuit GT.exe    the standalone app
+
+PLUGIN (REAPER or any VST3 host)
+ 1. Copy the whole "Tri-Circuit GT.vst3" folder to:
+      C:\Program Files\Common Files\VST3
+    (paste that path into File Explorer's address bar; click Continue when Windows asks for permission)
+ 2. In REAPER: Options > Preferences > Plug-ins > VST, click Re-scan, then OK.
+ 3. On your guitar track: arm it, set the input to your guitar input, turn on
+    input monitoring, click FX and add "VST3: Tri-Circuit GT".
+ 4. For low latency use your interface's ASIO driver (Preferences > Audio > Device).
+
+STANDALONE APP (no DAW)
+ 1. Copy "Tri-Circuit GT.exe" anywhere, e.g. your Desktop, and double-click it.
+ 2. Options > Audio/MIDI Settings: choose Windows Audio (Low Latency Mode),
+    your interface for input and output, and a 128-sample buffer.
+
+If Windows shows "Windows protected your PC" when you open the app, click
+More info, then Run anyway. The app is not signed with a certificate.

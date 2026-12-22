@@ -14,6 +14,12 @@ A guitar amp simulator plugin with seven preamp circuits. It started from the Te
 
 All nonlinear stages run at 4× oversampling. A browser version of the same amp is in `web/index.html`: open it in Chrome, Edge or Firefox and click to start the audio. You also get a **standalone app** (`Tri-Circuit GT.exe`) for playing through your audio interface without a DAW.
 
+## Easiest: download a ready-built copy
+
+GitHub builds the plugin automatically every time the project changes. Open the repository's **Releases** page (right-hand side of the main page), download **Kranked-Windows.zip** from the **latest** release, extract it and follow `INSTALL.txt` inside. You don't need Visual Studio or Git.
+
+The steps below are only for building it yourself.
+
 ---
 
 ## 1. Install the tools (once)
